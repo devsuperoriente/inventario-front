@@ -1,3 +1,49 @@
+.batch-form-sections {
+  display: grid;
+  gap: 14px;
+}
+
+.batch-form-section {
+  min-width: 0;
+  padding: 16px;
+  border: 1px solid #e4ebe5;
+  border-radius: 12px;
+  background: #fbfcfb;
+}
+
+.batch-form-section-heading {
+  margin-bottom: 14px;
+}
+
+.batch-form-section-heading h3 {
+  margin: 0 0 4px;
+  color: var(--green-900);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.batch-form-section-heading p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+.batch-pricing-context {
+  margin: 12px 0;
+  padding: 9px 11px;
+  border-radius: 8px;
+  background: #f0f5f1;
+  color: #536057;
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+.batch-pricing-context.has-error {
+  background: #fff3f1;
+  color: #a33d35;
+}
+
 .batch-form-grid {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }

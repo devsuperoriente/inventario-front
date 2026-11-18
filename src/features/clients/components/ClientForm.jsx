@@ -42,6 +42,15 @@ function ClientForm({ initialValues, onSubmit, onCancel, submitting, error }) {
     await onSubmit(dataToSend);
   }
 
+  let submitButtonText;
+  if (submitting) {
+    submitButtonText = "Guardando...";
+  } else if (initialValues) {
+    submitButtonText = "Guardar cambios";
+  } else {
+    submitButtonText = "Guardar cliente";
+  }
+
   return (
     <Modal
       closeDisabled={submitting}
@@ -119,11 +128,7 @@ function ClientForm({ initialValues, onSubmit, onCancel, submitting, error }) {
             Cancelar
           </button>
           <button className="btn-primary" disabled={submitting} type="submit">
-            {submitting
-              ? "Guardando..."
-              : initialValues
-                ? "Guardar cambios"
-                : "Guardar cliente"}
+            {submitButtonText}
           </button>
         </div>
       </form>

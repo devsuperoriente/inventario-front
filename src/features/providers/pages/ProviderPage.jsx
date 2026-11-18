@@ -5,6 +5,7 @@ import DeleteProviderModal from "../components/DeleteProviderModal.jsx";
 import ProviderFilters from "../components/ProviderFilters.jsx";
 import ProviderForm from "../components/ProviderForm.jsx";
 import ProviderTable from "../components/ProviderTable.jsx";
+import SiesaThirdPartyImportPanel from "../components/SiesaThirdPartyImportPanel.jsx";
 import Toast from "../../../components/feedback/Toast.jsx";
 import {
   createProvider,
@@ -13,9 +14,18 @@ import {
   updateProvider,
 } from "../services/ProviderApi.js";
 
+const PROVIDERS_PAGE_SIZE = 50;
+
 function ProviderPage() {
   const [providers, setProviders] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [providersMeta, setProvidersMeta] = useState({
+    total: 0,
+    page: 1,
+    lastPage: 1,
+  });
+  const [page, setPage] = useState(1);
+  const [refreshVersion, setRefreshVersion] = useState(0);
+  const [loadedProvidersQuery, setLoadedProvidersQuery] = useState("");
   const [error, setError] = useState(null);
   const [search, setSearch] = useState("");
   const [isFormOpen, setIsFormOpen] = useState(false);
@@ -25,42 +35,38 @@ function ProviderPage() {
   const [providerToDelete, setProviderToDelete] = useState(null);
   const [deleteError, setDeleteError] = useState(null);
   const [deletingId, setDeletingId] = useState(null);
-
-  const fetchProviders = useCallback(async () => {
-    try {
-      const data = await getProviders();
-      setProviders(data);
-    } catch (err) {
-      console.error("Error al cargar proveedores:", err);
-      setError(err.message);
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
+  const [activeView, setActiveView] = useState("providers");
   const [toast, setToast] = useState(null);
 
   const dismissToast = useCallback(() => setToast(null), []);
+  const providersQueryKey = `${page}|${refreshVersion}`;
+  const loading = loadedProvidersQuery !== providersQueryKey;
 
   useEffect(() => {
     let isCurrent = true;
 
-    getProviders()
-      .then((data) => {
-        if (isCurrent) setProviders(data);
+    getProviders({ page, limit: PROVIDERS_PAGE_SIZE })
+      .then((response) => {
+        if (!isCurrent) return;
+        setProviders(response.items);
+        setProvidersMeta(response.meta);
+        setError(null);
+        if (response.meta.lastPage > 0 && page > response.meta.lastPage) {
+          setPage(response.meta.lastPage);
+        }
       })
       .catch((err) => {
         console.error("Error al cargar proveedores:", err);
         if (isCurrent) setError(err.message);
       })
       .finally(() => {
-        if (isCurrent) setLoading(false);
+        if (isCurrent) setLoadedProvidersQuery(providersQueryKey);
       });
 
     return () => {
       isCurrent = false;
     };
-  }, []);
+  }, [page, providersQueryKey, refreshVersion]);
 
   const filteredProviders = useMemo(() => {
     const normalizedSearch = search.trim().toLocaleLowerCase();
@@ -89,9 +95,9 @@ function ProviderPage() {
       }
       setIsFormOpen(false);
       setEditingProvider(null);
-      setLoading(true);
       setError(null);
-      await fetchProviders();
+      setPage(1);
+      setRefreshVersion((current) => current + 1);
       setToast({
         type: "success",
         message: wasEditing
@@ -140,6 +146,19 @@ function ProviderPage() {
           (currentProvider) => currentProvider.id !== provider.id,
         ),
       );
+      setProvidersMeta((currentMeta) => {
+        const total = Math.max(0, currentMeta.total - 1);
+        return {
+          ...currentMeta,
+          total,
+          lastPage: Math.max(1, Math.ceil(total / PROVIDERS_PAGE_SIZE)),
+        };
+      });
+      if (providers.length === 1 && page > 1) {
+        setPage((currentPage) => currentPage - 1);
+      } else {
+        setRefreshVersion((current) => current + 1);
+      }
 
       setProviderToDelete(null);
       setToast({
@@ -168,61 +187,133 @@ function ProviderPage() {
         description="Administra la informacion de tus proveedores y contactos."
       />
 
-      <section className="panel inventory-panel provider-panel">
-        <div className="panel-heading provider-panel-heading">
-          <div>
-            <h2>Proveedores registrados</h2>
-            <p>
-              {filteredProviders.length} de {providers.length} proveedores
-            </p>
-          </div>
-          <button
-            className="btn-primary"
-            onClick={openCreateForm}
-            type="button"
-          >
-            + Nuevo proveedor
-          </button>
-        </div>
+      <nav aria-label="Secciones de proveedores" className="provider-view-tabs">
+        <button
+          aria-pressed={activeView === "providers"}
+          className={`provider-view-tab${activeView === "providers" ? " is-active" : ""}`}
+          onClick={() => setActiveView("providers")}
+          type="button"
+        >
+          Proveedores registrados
+        </button>
+        <button
+          aria-pressed={activeView === "siesa"}
+          className={`provider-view-tab${activeView === "siesa" ? " is-active" : ""}`}
+          onClick={() => setActiveView("siesa")}
+          type="button"
+        >
+          Importar desde Siesa
+        </button>
+      </nav>
 
-        {error ? (
-          <div className="feature-load-error" role="alert">
-            <p>No se pudieron cargar los proveedores: {error}</p>
+      {activeView === "siesa" ? (
+        <SiesaThirdPartyImportPanel onNotify={setToast} />
+      ) : (
+        <section className="panel inventory-panel provider-panel">
+          <div className="panel-heading provider-panel-heading">
+            <div>
+              <h2>Proveedores registrados</h2>
+              <p>
+                {filteredProviders.length} visibles en esta página ·{" "}
+                {providersMeta.total} proveedores en total
+              </p>
+            </div>
             <button
-              className="btn-secondary"
-              onClick={() => {
-                setLoading(true);
-                setError(null);
-                fetchProviders();
-              }}
+              className="btn-primary"
+              onClick={openCreateForm}
               type="button"
             >
-              Reintentar
+              + Nuevo proveedor
             </button>
           </div>
-        ) : loading ? (
-          <p className="feature-loading" role="status">
-            Cargando proveedores...
-          </p>
-        ) : providers.length === 0 ? (
-          <EmptyState
-            title="Aun no hay proveedores"
-            description="Agrega el primer proveedor para empezar a gestionar tus contactos."
-          />
-        ) : (
-          <>
-            <ProviderFilters search={search} onSearchChange={setSearch} />
-            <ProviderTable
-              deletingId={deletingId}
-              items={filteredProviders}
-              onDelete={openDeleteModal}
-              onEdit={openEditForm}
-            />
-          </>
-        )}
-      </section>
 
-      {isFormOpen && (
+          <ProviderFilters search={search} onSearchChange={setSearch} />
+          <p className="provider-search-hint">
+            La búsqueda filtra los proveedores de esta página.
+          </p>
+          {error ? (
+            <div className="feature-load-error" role="alert">
+              <p>No se pudieron cargar los proveedores: {error}</p>
+              <button
+                className="btn-secondary"
+                onClick={() => {
+                  setError(null);
+                  setRefreshVersion((current) => current + 1);
+                }}
+                type="button"
+              >
+                Reintentar
+              </button>
+            </div>
+          ) : loading ? (
+            <p className="feature-loading" role="status">
+              Cargando proveedores...
+            </p>
+          ) : filteredProviders.length === 0 ? (
+            <EmptyState
+              title={
+                search.trim()
+                  ? "No se encontraron proveedores en esta página"
+                  : providersMeta.total === 0
+                    ? "Aun no hay proveedores"
+                    : "No hay proveedores en esta página"
+              }
+              description={
+                search.trim()
+                  ? "Prueba con otro nombre, NIT, correo o teléfono."
+                  : "Agrega el primer proveedor para empezar a gestionar tus contactos."
+              }
+            />
+          ) : (
+            <>
+              <ProviderTable
+                deletingId={deletingId}
+                items={filteredProviders}
+                onDelete={openDeleteModal}
+                onEdit={openEditForm}
+              />
+            </>
+          )}
+          {!error && providersMeta.lastPage > 1 && (
+            <nav
+              aria-label="Paginación de proveedores"
+              className="providers-pagination"
+            >
+              <span>
+                Mostrando {(page - 1) * PROVIDERS_PAGE_SIZE + 1}-
+                {Math.min(
+                  (page - 1) * PROVIDERS_PAGE_SIZE + providers.length,
+                  providersMeta.total,
+                )}{" "}
+                de {providersMeta.total}
+              </span>
+              <div>
+                <button
+                  className="btn-secondary"
+                  disabled={page <= 1 || loading}
+                  onClick={() => setPage((currentPage) => currentPage - 1)}
+                  type="button"
+                >
+                  Anterior
+                </button>
+                <span>
+                  Página {page} de {providersMeta.lastPage}
+                </span>
+                <button
+                  className="btn-secondary"
+                  disabled={page >= providersMeta.lastPage || loading}
+                  onClick={() => setPage((currentPage) => currentPage + 1)}
+                  type="button"
+                >
+                  Siguiente
+                </button>
+              </div>
+            </nav>
+          )}
+        </section>
+      )}
+
+      {activeView === "providers" && isFormOpen && (
         <ProviderForm
           key={editingProvider?.id ?? "new-provider"}
           error={createError}
@@ -237,7 +328,7 @@ function ProviderPage() {
         />
       )}
 
-      {providerToDelete && (
+      {activeView === "providers" && providerToDelete && (
         <DeleteProviderModal
           deleting={deletingId === providerToDelete.id}
           error={deleteError}

@@ -173,6 +173,97 @@
   background: #f5f8f5;
 }
 
+.modal-dialog.logout-confirmation-modal {
+  width: min(100%, 440px);
+  overflow: hidden;
+  border-color: #e2eae3;
+  border-radius: 18px;
+  box-shadow: 0 28px 90px rgb(15 35 23 / 28%);
+}
+
+.logout-confirmation-modal .modal-header {
+  padding: 26px 26px 20px;
+  border-bottom: 0;
+  background: linear-gradient(135deg, #f3f8f3, #fff 78%);
+}
+
+.logout-confirmation-modal .modal-header h2 {
+  font-size: 21px;
+  letter-spacing: -0.035em;
+}
+
+.logout-confirmation-modal .modal-header p {
+  max-width: 310px;
+  margin-top: 7px;
+  font-size: 13px;
+}
+
+.logout-confirmation-content {
+  padding: 4px 26px 24px;
+}
+
+.logout-confirmation-message {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 68px;
+}
+
+.logout-confirmation-icon {
+  display: grid;
+  width: 46px;
+  height: 46px;
+  flex: 0 0 auto;
+  place-items: center;
+  border: 1px solid #dcebdd;
+  border-radius: 14px;
+  color: var(--green-700);
+  background: #edf6ed;
+}
+
+.logout-confirmation-message p {
+  margin: 0;
+  color: #34443a;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.logout-confirmation-content .entity-form-actions {
+  gap: 10px;
+  margin-top: 22px;
+  padding-top: 20px;
+}
+
+.logout-confirmation-content .btn-primary,
+.logout-confirmation-content .btn-secondary {
+  min-height: 40px;
+  padding: 0 16px;
+  border-radius: 9px;
+  font-size: 13px;
+}
+
+.logout-confirmation-content .btn-primary {
+  box-shadow: 0 3px 8px rgb(22 59 43 / 15%);
+}
+
+.logout-confirmation-content .btn-primary:hover:not(:disabled) {
+  box-shadow: 0 5px 12px rgb(22 59 43 / 20%);
+  transform: translateY(-1px);
+}
+
+.logout-confirmation-content .btn-secondary:hover:not(:disabled) {
+  border-color: #cbd9ce;
+  color: var(--green-900);
+  background: #f6f9f6;
+}
+
+.logout-confirmation-content .btn-primary:focus-visible,
+.logout-confirmation-content .btn-secondary:focus-visible {
+  outline: 3px solid rgb(40 114 74 / 25%);
+  outline-offset: 2px;
+}
+
 .sr-only {
   position: absolute;
   width: 1px;

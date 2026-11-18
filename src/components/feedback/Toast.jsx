@@ -1,7 +1,16 @@
 import { useEffect } from "react";
+import { CheckCircle2, AlertTriangle, XCircle, Info } from "lucide-react";
+
+const TOAST_ICONS = {
+  success: CheckCircle2,
+  warning: AlertTriangle,
+  error: XCircle,
+  info: Info,
+};
 
 function Toast({ message, type = "success", onClose, duration = 4500 }) {
   const isUrgent = type === "error" || type === "warning";
+  const IconComponent = TOAST_ICONS[type] ?? Info;
 
   useEffect(() => {
     if (!message || duration <= 0) return undefined;
@@ -19,13 +28,7 @@ function Toast({ message, type = "success", onClose, duration = 4500 }) {
       aria-live={isUrgent ? "assertive" : "polite"}
     >
       <span className="toast-icon" aria-hidden="true">
-        {type === "success"
-          ? "✓"
-          : type === "warning"
-            ? "⚠"
-            : type === "error"
-              ? "!"
-              : "i"}
+        <IconComponent size={20} className="toast-lucide-icon" />
       </span>
 
       <p>{message}</p>
@@ -38,6 +41,7 @@ function Toast({ message, type = "success", onClose, duration = 4500 }) {
       >
         ×
       </button>
+
       {duration > 0 && (
         <span
           aria-hidden="true"

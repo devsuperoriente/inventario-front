@@ -47,3 +47,75 @@
 .provider-table .provider-column-actions {
   width: 20%;
 }
+
+.provider-view-tabs {
+  display: flex;
+  gap: 8px;
+  margin: 0 0 16px;
+  border-bottom: 1px solid #dfe6e0;
+}
+
+.provider-view-tab {
+  min-height: 40px;
+  padding: 0 14px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  color: #647168;
+  background: transparent;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.provider-view-tab:hover,
+.provider-view-tab.is-active {
+  color: #2c5838;
+}
+
+.provider-view-tab.is-active {
+  border-bottom-color: #548961;
+}
+
+.provider-view-tab:focus-visible {
+  outline: 2px solid #548961;
+  outline-offset: -2px;
+}
+
+.provider-search-hint {
+  margin: -8px 20px 12px;
+  color: #78847d;
+  font-size: 11px;
+}
+
+.providers-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 20px 18px;
+  color: #647168;
+  font-size: 12px;
+}
+
+.providers-pagination > div {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.providers-pagination > div > span {
+  white-space: nowrap;
+}
+
+@media (max-width: 520px) {
+  .providers-pagination {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .providers-pagination > div {
+    width: 100%;
+    justify-content: space-between;
+  }
+}

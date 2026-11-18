@@ -75,10 +75,15 @@ export function AuthProvider({ children }) {
 
     refreshAuthSession()
       .then((response) => {
-        if (isMounted) setSession(parseSession(response));
+        if (!isMounted) return;
+        if (!response) {
+          setSession(null);
+          setAuthError("");
+          return;
+        }
+        setSession(parseSession(response));
       })
       .catch((error) => {
-        console.error("Error al refrescar sesión:", error); // <-- Añade esto para depurar
         if (isMounted && error.status !== 401 && error.status !== 403) {
           setAuthError(error.message || "No fue posible renovar la sesión.");
         }
@@ -124,7 +129,6 @@ export function AuthProvider({ children }) {
       },
       canAccessFeature: (featureId) => {
         const permissions = session?.permissions ?? [];
-        console.log(permissions);
 
         if (isAdministrator(session) || permissions.includes("*")) return true;
 
@@ -160,7 +164,11 @@ export function AuthProvider({ children }) {
       },
       canConsumeProductionOrders: () => {
         const permissions = session?.permissions ?? [];
-        return isAdministrator(session) || permissions.includes("*");
+        return (
+          isAdministrator(session) ||
+          permissions.includes("*") ||
+          permissions.includes("production-orders:consume")
+        );
       },
     }),
     [session, isLoading, authError],

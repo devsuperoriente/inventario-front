@@ -4,7 +4,7 @@ import EmptyState from "../../../components/feedback/EmptyState.jsx";
 import Toast from "../../../components/feedback/Toast.jsx";
 import PageHeading from "../../../components/ui/PageHeading.jsx";
 import { getOrderDetails } from "../../orders/services/orderDetailsApi.js";
-import { getProducts } from "../../products/services/productsApi.js";
+import { getAllProducts } from "../../products/services/productsApi.js";
 import { getOrderStates } from "../../states/services/orderStatesApi.js";
 import ConsolidatedProductsTable from "../components/ConsolidatedProductsTable.jsx";
 import ProductionOrderForm from "../components/ProductionOrderForm.jsx";
@@ -58,7 +58,7 @@ function ProductionOrdersPage() {
     setReferencesError("");
     try {
       const [productList, stateList] = await Promise.all([
-        getProducts(),
+        getAllProducts(),
         getOrderStates(),
       ]);
       setProducts(productList);
@@ -109,7 +109,7 @@ function ProductionOrdersPage() {
 
   useEffect(() => {
     let isCurrent = true;
-    Promise.all([getProducts(), getOrderStates()])
+    Promise.all([getAllProducts(), getOrderStates()])
       .then(([productList, stateList]) => {
         if (!isCurrent) return;
         setProducts(productList);

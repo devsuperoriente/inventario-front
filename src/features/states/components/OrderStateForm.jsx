@@ -30,6 +30,15 @@ function OrderStateForm({
     });
   }
 
+  let submitButtonText;
+  if (submitting) {
+    submitButtonText = "Guardando...";
+  } else if (initialValues) {
+    submitButtonText = "Guardar cambios";
+  } else {
+    submitButtonText = "Guardar estado";
+  }
+
   return (
     <Modal
       closeDisabled={submitting}
@@ -69,11 +78,7 @@ function OrderStateForm({
             Cancelar
           </button>
           <button className="btn-primary" disabled={submitting} type="submit">
-            {submitting
-              ? "Guardando..."
-              : initialValues
-                ? "Guardar cambios"
-                : "Guardar estado"}
+            {submitButtonText}
           </button>
         </div>
       </form>

@@ -10,7 +10,7 @@ import DosingOrdersList from "../components/DosingOrdersList.jsx";
 async function requestProductionOrders() {
   const result = await getProductionOrders();
   if (!Array.isArray(result)) {
-    throw new Error(
+    throw new TypeError(
       "El endpoint de órdenes de producción debe responder con una lista.",
     );
   }

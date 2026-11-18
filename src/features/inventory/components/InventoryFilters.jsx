@@ -1,3 +1,5 @@
+import SearchableSelect from "../../../components/ui/SearchableSelect.jsx";
+
 function InventoryFilters({ search, onSearchChange, status, onStatusChange }) {
   return (
     <div className="inventory-filters">
@@ -11,18 +13,21 @@ function InventoryFilters({ search, onSearchChange, status, onStatusChange }) {
           placeholder="Insumo, lote o proveedor"
         />
       </label>
-      <label className="filter-field">
-        <span className="sr-only">Filtrar por estado</span>
-        <select
-          value={status}
-          onChange={(event) => onStatusChange(event.target.value)}
-        >
-          <option value="all">Todos los estados</option>
-          <option value="available">Disponible</option>
-          <option value="low">Stock bajo</option>
-          <option value="expiring">Por vencer</option>
-        </select>
-      </label>
+      <SearchableSelect
+        fieldClassName="filter-field searchable-select-inline"
+        label="Filtrar por estado"
+        name="status"
+        onValueChange={onStatusChange}
+        options={[
+          { value: "all", label: "Todos los estados" },
+          { value: "available", label: "Disponible" },
+          { value: "low", label: "Stock bajo" },
+          { value: "expiring", label: "Por vencer" },
+        ]}
+        placeholder="Todos los estados"
+        showLabel={false}
+        value={status}
+      />
     </div>
   );
 }

@@ -1,11 +1,13 @@
 import { useState } from "react";
 import Modal from "../../../components/ui/Modal.jsx";
+import SearchableSelect from "../../../components/ui/SearchableSelect.jsx";
 
 const emptyFormData = {
   name: "",
   code: "",
   categoryId: "",
   unitsMeasurementId: "",
+  quantityInGrams: 0,
 };
 
 function ProductForm({
@@ -23,6 +25,7 @@ function ProductForm({
     ...initialValues,
     name: initialValues?.name ?? "",
     code: initialValues?.code ?? "",
+    quantityInGrams: initialValues?.quantityInGrams ?? 0,
     categoryId: String(
       initialValues?.categoryId ??
         initialValues?.category?.id ??
@@ -54,9 +57,19 @@ function ProductForm({
     await onSubmit({
       name: formData.name.trim(),
       code: formData.code.trim(),
+      quantityInGrams: Number(formData.quantityInGrams),
       categoryId: category.id,
       unitsMeasurementId: measurementUnit.id,
     });
+  }
+
+  let submitButtonText;
+  if (submitting) {
+    submitButtonText = "Guardando...";
+  } else if (initialValues) {
+    submitButtonText = "Guardar cambios";
+  } else {
+    submitButtonText = "Guardar producto";
   }
 
   return (
@@ -96,43 +109,53 @@ function ProductForm({
           </label>
 
           <label className="entity-form-field">
-            <span>
-              Categoria <span aria-hidden="true">*</span>
-            </span>
-            <select
-              name="categoryId"
+            <span>Valor en gramos o mililitros</span>
+            <input
+              autoComplete="off"
+              maxLength={40}
+              name="quantityInGrams"
               onChange={handleChange}
-              required
-              value={formData.categoryId}
-            >
-              <option value="">Selecciona una categoria</option>
-              {categories.map((category) => (
-                <option key={category.id} value={category.id}>
-                  {category.name}
-                </option>
-              ))}
-            </select>
+              placeholder="1000"
+              value={formData.quantityInGrams}
+            />
           </label>
 
-          <label className="entity-form-field">
-            <span>
-              Unidad de medida <span aria-hidden="true">*</span>
-            </span>
-            <select
-              name="unitsMeasurementId"
-              onChange={handleChange}
-              required
-              value={formData.unitsMeasurementId}
-            >
-              <option value="">Selecciona una unidad</option>
-              {measurementUnits.map((unit) => (
-                <option key={unit.id} value={unit.id}>
-                  {unit.name}
-                  {unit.abbreviation ? ` (${unit.abbreviation})` : ""}
-                </option>
-              ))}
-            </select>
-          </label>
+          <SearchableSelect
+            label="Categoria"
+            name="categoryId"
+            onValueChange={(value) =>
+              setFormData((currentData) => ({
+                ...currentData,
+                categoryId: value,
+              }))
+            }
+            options={categories.map((category) => ({
+              value: String(category.id),
+              label: category.name,
+            }))}
+            placeholder="Selecciona una categoria"
+            required
+            value={formData.categoryId}
+          />
+
+          <SearchableSelect
+            label="Unidad de medida"
+            name="unitsMeasurementId"
+            onValueChange={(value) =>
+              setFormData((currentData) => ({
+                ...currentData,
+                unitsMeasurementId: value,
+              }))
+            }
+            options={measurementUnits.map((unit) => ({
+              value: String(unit.id),
+              label: `${unit.name}${unit.abbreviation ? ` (${unit.abbreviation})` : ""}`,
+              searchText: `${unit.name} ${unit.abbreviation ?? ""}`,
+            }))}
+            placeholder="Selecciona una unidad"
+            required
+            value={formData.unitsMeasurementId}
+          />
         </div>
 
         {error && (
@@ -151,11 +174,7 @@ function ProductForm({
             Cancelar
           </button>
           <button className="btn-primary" disabled={submitting} type="submit">
-            {submitting
-              ? "Guardando..."
-              : initialValues
-                ? "Guardar cambios"
-                : "Guardar producto"}
+            {submitButtonText}
           </button>
         </div>
       </form>

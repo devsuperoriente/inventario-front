@@ -2,7 +2,6 @@ function Topbar({
   currentSection,
   user,
   onLogout,
-  logoutError,
   isNavigationExpanded,
   onNavigationToggle,
 }) {
@@ -51,11 +50,6 @@ function Topbar({
         <button className="logout-button" type="button" onClick={onLogout}>
           Cerrar sesión
         </button>
-        {logoutError && (
-          <span className="login-error" role="alert">
-            {logoutError}
-          </span>
-        )}
       </div>
     </header>
   );

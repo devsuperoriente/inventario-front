@@ -8,7 +8,6 @@ function AppLayout({
   onModuleChange,
   user,
   onLogout,
-  logoutError,
   children,
 }) {
   const [isNavigationOpen, setIsNavigationOpen] = useState(false);
@@ -121,7 +120,6 @@ function AppLayout({
           currentSection={activeLabel}
           user={user}
           onLogout={onLogout}
-          logoutError={logoutError}
           isNavigationExpanded={
             isCompactViewport ? isNavigationOpen : !isSidebarCollapsed
           }

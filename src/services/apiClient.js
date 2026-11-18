@@ -1,4 +1,4 @@
-const API_BASE_URL = import.meta.env.VITE_API_URL ?? "http://localhost:3000";
+const API_BASE_URL = import.meta.env.VITE_API_URL ?? "http://localhost:3009";
 const AUTH_REFRESH_PATH = "/auth/refresh";
 let refreshPromise = null;
 
@@ -36,7 +36,7 @@ async function sendRequest(path, options) {
       errorData = await response.json();
 
       // Si el backend envía un "message", lo usamos
-      if (errorData && errorData.message) {
+      if (errorData?.message) {
         // A veces el backend puede enviar un arreglo de mensajes (ej: validaciones de DTOs)
         errorMessage = Array.isArray(errorData.message)
           ? errorData.message.join(", ")
@@ -69,6 +69,13 @@ export async function refreshAuthSession() {
         dispatchAuthEvent("pancontrol:auth-refreshed", session);
         return session;
       })
+      .catch((error) => {
+        if (error.status === 401 || error.status === 403) {
+          dispatchAuthEvent("pancontrol:auth-expired");
+          return null;
+        }
+        throw error;
+      })
       .finally(() => {
         refreshPromise = null;
       });
@@ -84,8 +91,10 @@ export async function apiRequest(path, options = {}) {
     if (requestError.status !== 401 || isAuthEndpoint) throw requestError;
 
     try {
-      await refreshAuthSession();
+      const session = await refreshAuthSession();
+      if (!session) throw requestError;
     } catch (refreshError) {
+      if (refreshError === requestError) throw requestError;
       if (refreshError.status === 401 || refreshError.status === 403) {
         dispatchAuthEvent("pancontrol:auth-expired");
       }

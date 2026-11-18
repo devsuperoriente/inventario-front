@@ -1,0 +1,69 @@
+.configuration-tabs {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  margin-bottom: 28px;
+  padding: 5px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: #f0f4f0;
+}
+
+.configuration-tab {
+  min-width: 0;
+  padding: 10px 15px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  color: var(--muted);
+  background: #fff;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  text-align: center;
+  cursor: pointer;
+  transition:
+    color 150ms ease,
+    background-color 150ms ease,
+    border-color 150ms ease,
+    box-shadow 150ms ease;
+}
+
+.configuration-tab:hover {
+  color: var(--green-900);
+  border-color: #cbd9ce;
+  background: #f9fbf9;
+}
+
+.configuration-tab[aria-selected="true"] {
+  color: var(--green-900);
+  border-color: #c8dacb;
+  background: #fff;
+  box-shadow: 0 1px 3px rgb(22 59 43 / 12%);
+}
+
+.configuration-tab:focus-visible {
+  outline: 2px solid var(--green-700);
+  outline-offset: 2px;
+}
+
+.configuration-tab-panel:focus-visible {
+  outline: 2px solid var(--green-700);
+  outline-offset: 3px;
+}
+
+@media (max-width: 760px) {
+  .configuration-tabs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    margin-bottom: 24px;
+  }
+
+  .configuration-tab {
+    padding: 10px 8px;
+  }
+}
+
+@media (max-width: 360px) {
+  .configuration-tabs {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

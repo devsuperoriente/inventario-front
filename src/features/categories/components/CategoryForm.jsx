@@ -24,6 +24,15 @@ function CategoryForm({
     });
   }
 
+  let submitButtonText;
+  if (submitting) {
+    submitButtonText = "Guardando...";
+  } else if (initialValues) {
+    submitButtonText = "Guardar cambios";
+  } else {
+    submitButtonText = "Guardar categoria";
+  }
+
   return (
     <Modal
       closeDisabled={submitting}
@@ -65,11 +74,7 @@ function CategoryForm({
             Cancelar
           </button>
           <button className="btn-primary" disabled={submitting} type="submit">
-            {submitting
-              ? "Guardando..."
-              : initialValues
-                ? "Guardar cambios"
-                : "Guardar categoria"}
+            {submitButtonText}
           </button>
         </div>
       </form>

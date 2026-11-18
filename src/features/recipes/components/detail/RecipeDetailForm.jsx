@@ -1,4 +1,5 @@
 import { useState } from "react";
+import SearchableSelect from "../../../../components/ui/SearchableSelect.jsx";
 
 function RecipeDetailForm({
   products,
@@ -37,26 +38,20 @@ function RecipeDetailForm({
   return (
     <form className="entity-form" onSubmit={handleSubmit}>
       <div className="entity-form-grid">
-        <label className="entity-form-field">
-          <span>
-            Producto <span aria-hidden="true">*</span>
-          </span>
-          <select
-            autoFocus
-            onChange={(event) => setProductId(event.target.value)}
-            required
-            value={productId}
-          >
-            <option value="">Selecciona un producto</option>
-            {/* Mapeamos 'finalProducts' en lugar de 'products' */}
-            {finalProducts.map((product) => (
-              <option key={product.id} value={product.id}>
-                {product.name}
-                {product.code ? ` · ${product.code}` : ""}
-              </option>
-            ))}
-          </select>
-        </label>
+        <SearchableSelect
+          autoFocus
+          label="Producto"
+          name="productId"
+          onValueChange={setProductId}
+          options={finalProducts.map((product) => ({
+            value: String(product.id),
+            label: `${product.name}${product.code ? ` · ${product.code}` : ""}`,
+            searchText: `${product.name} ${product.code ?? ""}`,
+          }))}
+          placeholder="Selecciona un producto"
+          required
+          value={productId}
+        />
         <label className="entity-form-field">
           <span>Cantidad</span>
           <input

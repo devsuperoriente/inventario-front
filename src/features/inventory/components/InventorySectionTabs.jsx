@@ -10,7 +10,7 @@ function InventorySectionTabs({ activeTab, counts, onTabChange }) {
         onClick={() => onTabChange("stock")}
         type="button"
       >
-        Existencias
+        Existencias{" "}
         <span className="inventory-section-tab-count">{counts.products}</span>
       </button>
       <button
@@ -19,7 +19,7 @@ function InventorySectionTabs({ activeTab, counts, onTabChange }) {
         onClick={() => onTabChange("movements")}
         type="button"
       >
-        Movimientos
+        Movimientos{" "}
         <span className="inventory-section-tab-count">{counts.movements}</span>
       </button>
     </nav>

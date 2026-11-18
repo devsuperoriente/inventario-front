@@ -8,6 +8,7 @@ import DeleteProductModal from "../components/DeleteProductModal.jsx";
 import ProductFilters from "../components/ProductFilters.jsx";
 import ProductForm from "../components/ProductForm.jsx";
 import ProductTable from "../components/ProductTable.jsx";
+import SiesaImportPanel from "../components/SiesaImportPanel.jsx";
 import {
   createProduct,
   deleteProduct,
@@ -15,49 +16,36 @@ import {
   updateProduct,
 } from "../services/productsApi.js";
 
-const productGroups = [
-  { id: "all", label: "Todos" },
-  { id: "raw-material", label: "Materia prima" },
-  { id: "final-product", label: "Producto final" },
-  { id: "other", label: "Otras categorías" },
-];
+const PRODUCTS_PAGE_SIZE = 50;
 
-function loadProductsData() {
-  return Promise.all([getProducts(), getCategories(), getMeasurementUnits()]);
-}
-
-function normalizeCategoryName(name) {
-  return String(name ?? "")
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .trim()
-    .toLocaleLowerCase();
-}
-
-function getProductGroup(product, categoriesById) {
-  const category =
-    product.category ??
-    categoriesById.get(
-      String(product.categoryId ?? product.category?.id ?? ""),
-    );
-  const categoryId = String(product.categoryId ?? category?.id ?? "");
-  const categoryName = normalizeCategoryName(category?.name);
-
-  if (categoryName.includes("producto final")) return "final-product";
-  if (categoryName.includes("materia prima")) return "raw-material";
-  if (categoryId === "1") return "raw-material";
-  if (categoryId === "2") return "final-product";
-  return "other";
+function loadProductsData(page, search, category) {
+  return getProducts({
+    page,
+    limit: PRODUCTS_PAGE_SIZE,
+    search,
+    category: category === "all" ? undefined : category,
+  });
 }
 
 function ProductsPage() {
   const [products, setProducts] = useState([]);
+  const [productsMeta, setProductsMeta] = useState({
+    total: 0,
+    page: 1,
+    lastPage: 1,
+  });
   const [categories, setCategories] = useState([]);
   const [measurementUnits, setMeasurementUnits] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [loadError, setLoadError] = useState(null);
+  const [loadedProductsQuery, setLoadedProductsQuery] = useState("");
+  const [referenceDataLoadedVersion, setReferenceDataLoadedVersion] =
+    useState(-1);
+  const [productLoadError, setProductLoadError] = useState(null);
+  const [referenceLoadError, setReferenceLoadError] = useState(null);
   const [search, setSearch] = useState("");
-  const [activeGroup, setActiveGroup] = useState("all");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
+  const [activeCategoryId, setActiveCategoryId] = useState("all");
+  const [page, setPage] = useState(1);
+  const [refreshVersion, setRefreshVersion] = useState(0);
   const [formOpen, setFormOpen] = useState(false);
   const [editingProduct, setEditingProduct] = useState(null);
   const [formError, setFormError] = useState(null);
@@ -66,47 +54,84 @@ function ProductsPage() {
   const [deleteError, setDeleteError] = useState(null);
   const [deletingId, setDeletingId] = useState(null);
   const [toast, setToast] = useState(null);
+  const [activeView, setActiveView] = useState("products");
 
   const dismissToast = useCallback(() => setToast(null), []);
+  const productsQueryKey = `${page}|${debouncedSearch}|${activeCategoryId}|${refreshVersion}`;
+  const loading = loadedProductsQuery !== productsQueryKey;
+  const referenceDataLoading = referenceDataLoadedVersion !== refreshVersion;
+  const loadError = productLoadError ?? referenceLoadError;
 
-  const fetchData = useCallback(async () => {
-    try {
-      const [productsData, categoriesData, unitsData] =
-        await loadProductsData();
-      setProducts(productsData);
-      setCategories(categoriesData);
-      setMeasurementUnits(unitsData);
-      setLoadError(null);
-    } catch (err) {
-      console.error("Error al cargar productos, categorias o unidades:", err);
-      setLoadError(err.message);
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+  useEffect(() => {
+    const timeoutId = window.setTimeout(
+      () => setDebouncedSearch(search.trim()),
+      300,
+    );
+    return () => window.clearTimeout(timeoutId);
+  }, [search]);
 
   useEffect(() => {
     let isCurrent = true;
 
-    loadProductsData()
-      .then(([productsData, categoriesData, unitsData]) => {
+    Promise.all([getCategories(), getMeasurementUnits()])
+      .then(([categoriesData, unitsData]) => {
         if (!isCurrent) return;
-        setProducts(productsData);
         setCategories(categoriesData);
         setMeasurementUnits(unitsData);
+        setReferenceLoadError(null);
       })
       .catch((err) => {
-        console.error("Error al cargar productos, categorias o unidades:", err);
-        if (isCurrent) setLoadError(err.message);
+        console.error("Error al cargar categorias o unidades:", err);
+        if (isCurrent) setReferenceLoadError(err.message);
       })
       .finally(() => {
-        if (isCurrent) setLoading(false);
+        if (isCurrent) setReferenceDataLoadedVersion(refreshVersion);
       });
 
     return () => {
       isCurrent = false;
     };
-  }, []);
+  }, [refreshVersion]);
+
+  useEffect(() => {
+    let isCurrent = true;
+
+    loadProductsData(page, debouncedSearch, activeCategoryId)
+      .then((productsResponse) => {
+        if (!Array.isArray(productsResponse?.items) || !productsResponse.meta) {
+          throw new Error(
+            "La respuesta paginada debe incluir items y metadata.",
+          );
+        }
+        if (!isCurrent) return;
+        setProducts(productsResponse.items);
+        setProductsMeta(productsResponse.meta);
+        setProductLoadError(null);
+        if (
+          productsResponse.meta.lastPage > 0 &&
+          page > productsResponse.meta.lastPage
+        ) {
+          setPage(productsResponse.meta.lastPage);
+        }
+      })
+      .catch((err) => {
+        console.error("Error al cargar productos:", err);
+        if (isCurrent) setProductLoadError(err.message);
+      })
+      .finally(() => {
+        if (isCurrent) setLoadedProductsQuery(productsQueryKey);
+      });
+
+    return () => {
+      isCurrent = false;
+    };
+  }, [
+    activeCategoryId,
+    debouncedSearch,
+    page,
+    productsQueryKey,
+    refreshVersion,
+  ]);
 
   const categoriesById = useMemo(
     () =>
@@ -116,59 +141,6 @@ function ProductsPage() {
   const unitsById = useMemo(
     () => new Map(measurementUnits.map((unit) => [String(unit.id), unit])),
     [measurementUnits],
-  );
-
-  const searchedProducts = useMemo(() => {
-    const normalizedSearch = search.trim().toLocaleLowerCase();
-
-    return products.filter((product) => {
-      const category =
-        product.category ?? categoriesById.get(String(product.categoryId));
-      const unit =
-        product.measurementUnit ??
-        product.unit ??
-        unitsById.get(
-          String(
-            product.measurementUnitId ?? product.unitId ?? product.unit?.id,
-          ),
-        );
-
-      return [
-        product.name,
-        product.code,
-        product.description,
-        category?.name,
-        unit?.name,
-        unit?.abbreviation,
-      ].some((value) =>
-        String(value ?? "")
-          .toLocaleLowerCase()
-          .includes(normalizedSearch),
-      );
-    });
-  }, [categoriesById, products, search, unitsById]);
-
-  const groupCounts = useMemo(() => {
-    const counts = {
-      all: products.length,
-      "raw-material": 0,
-      "final-product": 0,
-      other: 0,
-    };
-    products.forEach((product) => {
-      counts[getProductGroup(product, categoriesById)] += 1;
-    });
-    return counts;
-  }, [categoriesById, products]);
-
-  const filteredProducts = useMemo(
-    () =>
-      searchedProducts.filter(
-        (product) =>
-          activeGroup === "all" ||
-          getProductGroup(product, categoriesById) === activeGroup,
-      ),
-    [activeGroup, categoriesById, searchedProducts],
   );
 
   async function handleSaveProduct(formData) {
@@ -186,8 +158,8 @@ function ProductsPage() {
 
       setFormOpen(false);
       setEditingProduct(null);
-      setLoading(true);
-      await fetchData();
+      setPage(1);
+      setRefreshVersion((current) => current + 1);
       setToast({
         type: "success",
         message: wasEditing
@@ -229,6 +201,19 @@ function ProductsPage() {
           (currentProduct) => currentProduct.id !== product.id,
         ),
       );
+      setProductsMeta((currentMeta) => {
+        const total = Math.max(0, currentMeta.total - 1);
+        return {
+          ...currentMeta,
+          total,
+          lastPage: Math.max(1, Math.ceil(total / PRODUCTS_PAGE_SIZE)),
+        };
+      });
+      if (products.length === 1 && page > 1) {
+        setPage((currentPage) => currentPage - 1);
+      } else {
+        setRefreshVersion((current) => current + 1);
+      }
       setProductToDelete(null);
       setToast({
         type: "success",
@@ -249,35 +234,82 @@ function ProductsPage() {
 
   const referenceDataReady =
     categories.length > 0 && measurementUnits.length > 0;
+  const filteredProducts = products;
+  const preferredCategoryId =
+    activeCategoryId === "all" ? "" : activeCategoryId;
 
-  return (
-    <>
-      <PageHeading
-        className="provider-page-heading"
-        eyebrow="CATALOGO"
-        title="Productos"
-        description="Registra productos vinculados a una categoria y una unidad de medida."
-      />
+  function renderProductPanelContent() {
+    if (
+      referenceDataLoading &&
+      categories.length === 0 &&
+      measurementUnits.length === 0
+    ) {
+      return (
+        <output aria-live="polite" className="feature-loading">
+          Cargando productos...
+        </output>
+      );
+    }
 
-      <section className="panel provider-panel">
-        <div className="panel-heading provider-panel-heading">
-          <div>
-            <h2>Productos registrados</h2>
-            <p>
-              {filteredProducts.length} producto
-              {filteredProducts.length === 1 ? "" : "s"} mostrados
-            </p>
-          </div>
-          <button
-            className="btn-primary"
-            disabled={!referenceDataReady}
-            onClick={openCreateForm}
-            type="button"
+    if (!loadError && !referenceDataLoading && categories.length === 0) {
+      return (
+        <EmptyState
+          title="Primero registra una categoria"
+          description="Cada producto pertenece a una categoria. Crea una categoria antes de agregar productos."
+        />
+      );
+    }
+
+    if (!loadError && !referenceDataLoading && measurementUnits.length === 0) {
+      return (
+        <EmptyState
+          title="Primero registra una unidad de medida"
+          description="Cada producto debe tener una unidad de medida. Crea una unidad antes de agregar productos."
+        />
+      );
+    }
+
+    return (
+      <>
+        <ProductFilters
+          search={search}
+          onSearchChange={(value) => {
+            setPage(1);
+            setSearch(value);
+          }}
+        />
+        {categories.length > 0 && (
+          <nav
+            aria-label="Filtrar productos por categoria"
+            className="product-category-tabs"
           >
-            + Nuevo producto
-          </button>
-        </div>
-
+            <button
+              aria-pressed={activeCategoryId === "all"}
+              className={`product-category-tab${activeCategoryId === "all" ? " is-active" : ""}`}
+              onClick={() => {
+                setPage(1);
+                setActiveCategoryId("all");
+              }}
+              type="button"
+            >
+              <span>Todas</span>
+            </button>
+            {categories.map((category) => (
+              <button
+                aria-pressed={activeCategoryId === String(category.id)}
+                className={`product-category-tab${activeCategoryId === String(category.id) ? " is-active" : ""}`}
+                key={category.id}
+                onClick={() => {
+                  setPage(1);
+                  setActiveCategoryId(String(category.id));
+                }}
+                type="button"
+              >
+                <span>{category.name}</span>
+              </button>
+            ))}
+          </nav>
+        )}
         {loadError ? (
           <div className="feature-load-error" role="alert">
             <p>
@@ -287,85 +319,144 @@ function ProductsPage() {
             <button
               className="btn-secondary"
               onClick={() => {
-                setLoading(true);
-                setLoadError(null);
-                fetchData();
+                setProductLoadError(null);
+                setReferenceLoadError(null);
+                setRefreshVersion((current) => current + 1);
               }}
               type="button"
             >
               Reintentar
             </button>
           </div>
-        ) : loading ? (
-          <p className="feature-loading" role="status">
+        ) : loading || referenceDataLoading ? (
+          <output aria-live="polite" className="feature-loading">
             Cargando productos...
-          </p>
-        ) : categories.length === 0 ? (
-          <EmptyState
-            title="Primero registra una categoria"
-            description="Cada producto pertenece a una categoria. Crea una categoria antes de agregar productos."
-          />
-        ) : measurementUnits.length === 0 ? (
-          <EmptyState
-            title="Primero registra una unidad de medida"
-            description="Cada producto debe tener una unidad de medida. Crea una unidad antes de agregar productos."
-          />
+          </output>
         ) : products.length === 0 ? (
           <EmptyState
-            title="Aun no hay productos"
-            description="Crea un producto y asignalo a una categoria y unidad de medida."
+            title={
+              debouncedSearch || activeCategoryId !== "all"
+                ? "No se encontraron productos"
+                : "Aun no hay productos"
+            }
+            description={
+              debouncedSearch || activeCategoryId !== "all"
+                ? "Prueba con otros términos o selecciona otra categoría."
+                : "Crea un producto y asignalo a una categoria y unidad de medida."
+            }
           />
         ) : (
-          <>
-            <ProductFilters search={search} onSearchChange={setSearch} />
-            <nav
-              aria-label="Filtrar productos por tipo"
-              className="product-category-tabs"
-            >
-              {productGroups.map((group) => (
-                <button
-                  aria-pressed={activeGroup === group.id}
-                  className={`product-category-tab${activeGroup === group.id ? " is-active" : ""}`}
-                  key={group.id}
-                  onClick={() => setActiveGroup(group.id)}
-                  type="button"
-                >
-                  <span>{group.label}</span>
-                  <span className="product-category-tab-count">
-                    {groupCounts[group.id]}
-                  </span>
-                </button>
-              ))}
-            </nav>
-            <ProductTable
-              categoriesById={categoriesById}
-              deletingId={deletingId}
-              items={filteredProducts}
-              onDelete={(product) => {
-                setProductToDelete(product);
-                setDeleteError(null);
-              }}
-              onEdit={openEditForm}
-              unitsById={unitsById}
-            />
-          </>
+          <ProductTable
+            categoriesById={categoriesById}
+            deletingId={deletingId}
+            items={filteredProducts}
+            onDelete={(product) => {
+              setProductToDelete(product);
+              setDeleteError(null);
+            }}
+            onEdit={openEditForm}
+            unitsById={unitsById}
+          />
         )}
-      </section>
+        {!loadError && productsMeta.lastPage > 1 && (
+          <nav
+            aria-label="Paginación de productos"
+            className="products-pagination"
+          >
+            <span>
+              Mostrando {(page - 1) * PRODUCTS_PAGE_SIZE + 1}-
+              {Math.min(page * PRODUCTS_PAGE_SIZE, productsMeta.total)} de{" "}
+              {productsMeta.total}
+            </span>
+            <div>
+              <button
+                className="btn-secondary"
+                disabled={page <= 1 || loading}
+                onClick={() => setPage((currentPage) => currentPage - 1)}
+                type="button"
+              >
+                Anterior
+              </button>
+              <span>
+                Página {page} de {productsMeta.lastPage}
+              </span>
+              <button
+                className="btn-secondary"
+                disabled={page >= productsMeta.lastPage || loading}
+                onClick={() => setPage((currentPage) => currentPage + 1)}
+                type="button"
+              >
+                Siguiente
+              </button>
+            </div>
+          </nav>
+        )}
+      </>
+    );
+  }
 
-      {formOpen && (
+  return (
+    <>
+      <PageHeading
+        className="provider-page-heading"
+        eyebrow="CATALOGO"
+        title="Productos"
+        description="Administra el catálogo de productos e importa artículos desde Siesa."
+      />
+
+      <nav aria-label="Secciones de productos" className="products-view-tabs">
+        <button
+          aria-pressed={activeView === "products"}
+          className={`products-view-tab${activeView === "products" ? " is-active" : ""}`}
+          onClick={() => setActiveView("products")}
+          type="button"
+        >
+          Productos registrados
+        </button>
+        <button
+          aria-pressed={activeView === "siesa"}
+          className={`products-view-tab${activeView === "siesa" ? " is-active" : ""}`}
+          onClick={() => setActiveView("siesa")}
+          type="button"
+        >
+          Importar desde Siesa
+        </button>
+      </nav>
+
+      {activeView === "siesa" ? (
+        <SiesaImportPanel onNotify={setToast} />
+      ) : (
+        <section className="panel provider-panel">
+          <div className="panel-heading provider-panel-heading">
+            <div>
+              <h2>Productos registrados</h2>
+              <p>
+                {productsMeta.total} resultado
+                {productsMeta.total === 1 ? "" : "s"}
+              </p>
+            </div>
+            <button
+              className="btn-primary"
+              disabled={!referenceDataReady}
+              onClick={openCreateForm}
+              type="button"
+            >
+              + Nuevo producto
+            </button>
+          </div>
+
+          {renderProductPanelContent()}
+        </section>
+      )}
+
+      {activeView === "products" && formOpen && (
         <ProductForm
           categories={categories}
           error={formError}
           initialValues={editingProduct}
           key={editingProduct?.id ?? "new-product"}
           measurementUnits={measurementUnits}
-          preferredCategoryId={
-            activeGroup === "raw-material"
-              ? "1"
-              : activeGroup === "final-product"
-                ? "2"
-                : ""
-          }
+          preferredCategoryId={preferredCategoryId}
           onCancel={() => {
             setFormOpen(false);
             setEditingProduct(null);
@@ -376,7 +467,7 @@ function ProductsPage() {
         />
       )}
 
-      {productToDelete && (
+      {activeView === "products" && productToDelete && (
         <DeleteProductModal
           error={deleteError}
           deleting={deletingId === productToDelete.id}

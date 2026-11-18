@@ -42,6 +42,15 @@ function ProviderForm({
     await onSubmit(dataToSend);
   }
 
+  let submitButtonText;
+  if (submitting) {
+    submitButtonText = "Guardando...";
+  } else if (initialValues) {
+    submitButtonText = "Guardar cambios";
+  } else {
+    submitButtonText = "Guardar proveedor";
+  }
+
   return (
     <Modal
       closeDisabled={submitting}
@@ -128,11 +137,7 @@ function ProviderForm({
             Cancelar
           </button>
           <button className="btn-primary" disabled={submitting} type="submit">
-            {submitting
-              ? "Guardando..."
-              : initialValues
-                ? "Guardar cambios"
-                : "Guardar proveedor"}
+            {submitButtonText}
           </button>
         </div>
       </form>

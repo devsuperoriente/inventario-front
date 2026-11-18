@@ -17,6 +17,8 @@
 @import "./features/orders/details.css";
 @import "./features/states/badges.css";
 @import "./features/types-movement/styles.css";
+@import "./features/configuration/styles.css";
+@import "./features/users/styles.css";
 @import "./styles/table-controls.css";
 @import "./styles/auth.css";
 @import "./styles/responsive.css";

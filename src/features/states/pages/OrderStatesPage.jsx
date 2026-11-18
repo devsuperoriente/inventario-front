@@ -148,6 +148,12 @@ function OrderStatesPage() {
     }
   }
 
+  const handleRetry = useCallback(() => {
+    setLoading(true);
+    setLoadError(null);
+    void fetchStates();
+  }, [fetchStates]);
+
   return (
     <>
       <PageHeading
@@ -174,31 +180,31 @@ function OrderStatesPage() {
           </button>
         </div>
 
-        {loadError ? (
+        {loadError && (
           <div className="feature-load-error" role="alert">
             <p>No se pudieron cargar los estados: {loadError}</p>
             <button
               className="btn-secondary"
-              onClick={() => {
-                setLoading(true);
-                setLoadError(null);
-                fetchStates();
-              }}
+              onClick={handleRetry}
               type="button"
             >
               Reintentar
             </button>
           </div>
-        ) : loading ? (
-          <p className="feature-loading" role="status">
-            Cargando estados...
-          </p>
-        ) : states.length === 0 ? (
+        )}
+
+        {!loadError && loading && (
+          <status className="feature-loading">Cargando estados...</status>
+        )}
+
+        {!loadError && !loading && states.length === 0 && (
           <EmptyState
             title="Aun no hay estados configurados"
             description="Crea estados para representar las etapas de tus ordenes de produccion."
           />
-        ) : (
+        )}
+
+        {!loadError && !loading && states.length > 0 && (
           <>
             <OrderStateFilters search={search} onSearchChange={setSearch} />
             <OrderStateTable

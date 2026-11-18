@@ -36,6 +36,15 @@ function MeasurementUnitForm({
     });
   }
 
+  let submitButtonText;
+  if (submitting) {
+    submitButtonText = "Guardando...";
+  } else if (initialValues) {
+    submitButtonText = "Guardar cambios";
+  } else {
+    submitButtonText = "Guardar unidad";
+  }
+
   return (
     <Modal
       closeDisabled={submitting}
@@ -104,11 +113,7 @@ function MeasurementUnitForm({
             Cancelar
           </button>
           <button className="btn-primary" disabled={submitting} type="submit">
-            {submitting
-              ? "Guardando..."
-              : initialValues
-                ? "Guardar cambios"
-                : "Guardar unidad"}
+            {submitButtonText}
           </button>
         </div>
       </form>

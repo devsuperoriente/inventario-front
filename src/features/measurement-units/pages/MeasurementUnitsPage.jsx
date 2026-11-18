@@ -117,6 +117,52 @@ function MeasurementUnitsPage() {
     setFormOpen(true);
   }
 
+  let unitsContent;
+  if (loadError) {
+    unitsContent = (
+      <div className="feature-load-error" role="alert">
+        <p>No se pudieron cargar las unidades: {loadError}</p>
+        <button
+          className="btn-secondary"
+          onClick={() => {
+            setLoading(true);
+            setLoadError(null);
+            void fetchUnits();
+          }}
+          type="button"
+        >
+          Reintentar
+        </button>
+      </div>
+    );
+  } else if (loading) {
+    unitsContent = (
+      <output className="feature-loading">Cargando unidades...</output>
+    );
+  } else if (units.length === 0) {
+    unitsContent = (
+      <EmptyState
+        title="Aun no hay unidades configuradas"
+        description="Crea unidades como kilogramo, gramo, litro o unidad."
+      />
+    );
+  } else {
+    unitsContent = (
+      <>
+        <MeasurementUnitFilters search={search} onSearchChange={setSearch} />
+        <MeasurementUnitTable
+          deletingId={deletingId}
+          items={filteredUnits}
+          onDelete={(unit) => {
+            setUnitToDelete(unit);
+            setDeleteError(null);
+          }}
+          onEdit={openEditForm}
+        />
+      </>
+    );
+  }
+
   async function handleDeleteUnit() {
     if (!unitToDelete) return;
     const unit = unitToDelete;
@@ -174,47 +220,7 @@ function MeasurementUnitsPage() {
           </button>
         </div>
 
-        {loadError ? (
-          <div className="feature-load-error" role="alert">
-            <p>No se pudieron cargar las unidades: {loadError}</p>
-            <button
-              className="btn-secondary"
-              onClick={() => {
-                setLoading(true);
-                setLoadError(null);
-                fetchUnits();
-              }}
-              type="button"
-            >
-              Reintentar
-            </button>
-          </div>
-        ) : loading ? (
-          <p className="feature-loading" role="status">
-            Cargando unidades...
-          </p>
-        ) : units.length === 0 ? (
-          <EmptyState
-            title="Aun no hay unidades configuradas"
-            description="Crea unidades como kilogramo, gramo, litro o unidad."
-          />
-        ) : (
-          <>
-            <MeasurementUnitFilters
-              search={search}
-              onSearchChange={setSearch}
-            />
-            <MeasurementUnitTable
-              deletingId={deletingId}
-              items={filteredUnits}
-              onDelete={(unit) => {
-                setUnitToDelete(unit);
-                setDeleteError(null);
-              }}
-              onEdit={openEditForm}
-            />
-          </>
-        )}
+        {unitsContent}
       </section>
 
       {formOpen && (

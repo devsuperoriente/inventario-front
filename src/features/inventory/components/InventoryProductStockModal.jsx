@@ -43,6 +43,93 @@ function InventoryProductStockModal({ product, onClose }) {
   const unit = stock?.unitMeasurement || product.unit;
   const batches = Array.isArray(product.batches) ? product.batches : [];
 
+  let content;
+  if (loading) {
+    content = (
+      <output className="feature-loading">
+        Cargando existencias del producto...
+      </output>
+    );
+  } else if (error) {
+    content = (
+      <div className="feature-load-error" role="alert">
+        <p>No se pudieron cargar las existencias del producto: {error}</p>
+        <button
+          className="btn-secondary"
+          onClick={() => {
+            setError("");
+            setLoading(true);
+            setRetry((value) => value + 1);
+          }}
+          type="button"
+        >
+          Reintentar
+        </button>
+      </div>
+    );
+  } else {
+    content = (
+      <div className="inventory-product-stock-content">
+        <div className="inventory-product-stock-total">
+          <span>Disponible total</span>
+          <strong>
+            {formatStockQuantity(stock?.quantityStock)}
+            {unit ? ` ${unit}` : ""}
+          </strong>
+          <span>
+            {batches.length} {batches.length === 1 ? "lote" : "lotes"}
+          </span>
+        </div>
+        {batches.length === 0 ? (
+          <p className="inventory-product-stock-empty">
+            Este producto no tiene lotes registrados.
+          </p>
+        ) : (
+          <div className="inventory-product-batch-list">
+            {batches.map((batch) => (
+              <article className="inventory-product-batch-card" key={batch.id}>
+                <div className="inventory-product-batch-heading">
+                  <strong>{batch.code || `Lote #${batch.id}`}</strong>
+                  <span>
+                    {batch.provider?.name ??
+                      batch.providerName ??
+                      "Sin proveedor"}
+                  </span>
+                </div>
+                <dl>
+                  <div>
+                    <dt>Disponible</dt>
+                    <dd>
+                      {formatStockQuantity(batch.quantityAvailable)}
+                      {unit ? ` ${unit}` : ""}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>Cantidad inicial</dt>
+                    <dd>
+                      {formatStockQuantity(batch.quantityInitial)}
+                      {unit ? ` ${unit}` : ""}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>Ingreso</dt>
+                    <dd>{String(batch.entryDate ?? "").slice(0, 10) || "—"}</dd>
+                  </div>
+                  <div>
+                    <dt>Vencimiento</dt>
+                    <dd>
+                      {String(batch.expirationDate ?? "").slice(0, 10) || "—"}
+                    </dd>
+                  </div>
+                </dl>
+              </article>
+            ))}
+          </div>
+        )}
+      </div>
+    );
+  }
+
   return (
     <Modal
       className="inventory-product-stock-modal"
@@ -50,90 +137,7 @@ function InventoryProductStockModal({ product, onClose }) {
       onClose={onClose}
       title={stock?.product ?? product.name}
     >
-      {loading ? (
-        <p className="feature-loading" role="status">
-          Cargando existencias del producto...
-        </p>
-      ) : error ? (
-        <div className="feature-load-error" role="alert">
-          <p>No se pudieron cargar las existencias del producto: {error}</p>
-          <button
-            className="btn-secondary"
-            onClick={() => {
-              setError("");
-              setLoading(true);
-              setRetry((value) => value + 1);
-            }}
-            type="button"
-          >
-            Reintentar
-          </button>
-        </div>
-      ) : (
-        <div className="inventory-product-stock-content">
-          <div className="inventory-product-stock-total">
-            <span>Disponible total</span>
-            <strong>
-              {formatStockQuantity(stock?.quantityStock)}
-              {unit ? ` ${unit}` : ""}
-            </strong>
-            <span>
-              {batches.length} {batches.length === 1 ? "lote" : "lotes"}
-            </span>
-          </div>
-          {batches.length === 0 ? (
-            <p className="inventory-product-stock-empty">
-              Este producto no tiene lotes registrados.
-            </p>
-          ) : (
-            <div className="inventory-product-batch-list">
-              {batches.map((batch) => (
-                <article
-                  className="inventory-product-batch-card"
-                  key={batch.id}
-                >
-                  <div className="inventory-product-batch-heading">
-                    <strong>{batch.code || `Lote #${batch.id}`}</strong>
-                    <span>
-                      {batch.provider?.name ??
-                        batch.providerName ??
-                        "Sin proveedor"}
-                    </span>
-                  </div>
-                  <dl>
-                    <div>
-                      <dt>Disponible</dt>
-                      <dd>
-                        {formatStockQuantity(batch.quantityAvailable)}
-                        {unit ? ` ${unit}` : ""}
-                      </dd>
-                    </div>
-                    <div>
-                      <dt>Cantidad inicial</dt>
-                      <dd>
-                        {formatStockQuantity(batch.quantityInitial)}
-                        {unit ? ` ${unit}` : ""}
-                      </dd>
-                    </div>
-                    <div>
-                      <dt>Ingreso</dt>
-                      <dd>
-                        {String(batch.entryDate ?? "").slice(0, 10) || "—"}
-                      </dd>
-                    </div>
-                    <div>
-                      <dt>Vencimiento</dt>
-                      <dd>
-                        {String(batch.expirationDate ?? "").slice(0, 10) || "—"}
-                      </dd>
-                    </div>
-                  </dl>
-                </article>
-              ))}
-            </div>
-          )}
-        </div>
-      )}
+      {content}
     </Modal>
   );
 }

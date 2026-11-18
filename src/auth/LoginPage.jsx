@@ -14,6 +14,7 @@ function LoginPage({ connectionError }) {
     setIsSubmitting(true);
 
     try {
+      console.log("Attempting login with username:", username);
       await login({
         username: username.trim(),
         password,
@@ -51,15 +52,15 @@ function LoginPage({ connectionError }) {
         </p>
 
         {connectionError && (
-          <div className="login-connection-warning" role="status">
+          <output className="login-connection-warning">
             <p>No se pudo renovar la sesión existente.</p>
             <small>{connectionError}</small>
-          </div>
+          </output>
         )}
 
         <form className="login-form" onSubmit={handleSubmit}>
           <label className="login-field">
-            Usuario o correo electrónico
+            <span>Usuario o correo electrónico</span>
             <input
               autoComplete="username"
               type="text"
@@ -70,7 +71,7 @@ function LoginPage({ connectionError }) {
             />
           </label>
           <label className="login-field">
-            Contraseña
+            <span>Contraseña</span>
             <input
               autoComplete="current-password"
               type="password"

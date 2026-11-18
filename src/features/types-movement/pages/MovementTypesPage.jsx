@@ -153,6 +153,11 @@ function MovementTypesPage() {
       setDeletingId(null);
     }
   }
+  const handleRetry = useCallback(() => {
+    setLoading(true);
+    setLoadError(null);
+    void fetchMovementTypes();
+  }, [fetchMovementTypes]);
 
   return (
     <>
@@ -180,31 +185,33 @@ function MovementTypesPage() {
           </button>
         </div>
 
-        {loadError ? (
+        {loadError && (
           <div className="feature-load-error" role="alert">
             <p>No se pudieron cargar los tipos de movimiento: {loadError}</p>
             <button
               className="btn-secondary"
-              onClick={() => {
-                setLoading(true);
-                setLoadError(null);
-                fetchMovementTypes();
-              }}
+              onClick={handleRetry}
               type="button"
             >
               Reintentar
             </button>
           </div>
-        ) : loading ? (
-          <p className="feature-loading" role="status">
+        )}
+
+        {!loadError && loading && (
+          <status className="feature-loading">
             Cargando tipos de movimiento...
-          </p>
-        ) : movementTypes.length === 0 ? (
+          </status>
+        )}
+
+        {!loadError && !loading && movementTypes.length === 0 && (
           <EmptyState
-            title="Aun no hay tipos configurados"
-            description="Crea tipos como recepcion, consumo en produccion o ajuste de inventario."
+            title="Aún no hay tipos configurados"
+            description="Crea tipos como recepción, consumo en producción o ajuste de inventario."
           />
-        ) : (
+        )}
+
+        {!loadError && !loading && movementTypes.length > 0 && (
           <>
             <MovementTypeFilters search={search} onSearchChange={setSearch} />
             <MovementTypeTable

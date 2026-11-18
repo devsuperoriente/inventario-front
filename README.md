@@ -26,11 +26,26 @@ Ejemplo del cuerpo de respuesta de login y sesión:
 
 El cliente envía las cookies con `credentials: "include"`. Configura las cookies con `HttpOnly`, `Secure` en producción, `Path=/` y un `SameSite` adecuado; limita la cookie de renovación a la ruta `/auth/refresh` si el framework/backend lo permite. Rota la cookie de renovación después de usarla y revoca la anterior. Si frontend y API son de distinto origen, configura CORS con el origen exacto del frontend y `Access-Control-Allow-Credentials: true`; `SameSite=None` requiere HTTPS y `Secure`. Protege las operaciones que cambian estado contra CSRF (por ejemplo, `SameSite` apropiado y validación de `Origin` o token CSRF).
 
-Los elementos de `permissions` son los identificadores de funcionalidades mostrados en la navegación (`dashboard`, `inventory`, `categories`, `products`, `batches`, `providers`, `clients`, `orders`, `recipes`, `production-orders`, `order-states`, `measurement-units`, `types-movement` y `dispatch`). `*` concede acceso a todas. El módulo `dispatch` presenta la pantalla operativa de Dosificación y también queda visible para usuarios con `production-orders:consume`. Cada usuario puede recibir una lista distinta; la interfaz oculta las funcionalidades no autorizadas. La autorización del frontend solo controla la interfaz: el backend debe validar la sesión y aplicar permisos en cada endpoint.
+Los permisos reconocidos incluyen `inventory`, `categories`, `products`, `batches:manage`, `providers`, `clients`, `orders:create`, `orders:read`, `orders:update`, `orders:delete`, `recipes`, `production-orders:read`, `production-orders:consume`, `dispatch`, `order-states`, `measurement-units`, `types-movement` y `users`. `*` concede acceso completo. El módulo `dispatch` presenta la pantalla operativa de Dosificación y queda visible para usuarios con cualquier permiso `production-orders:*`; registrar consumo requiere además `production-orders:consume`. Cada usuario recibe los permisos de su rol y la interfaz oculta funcionalidades no autorizadas. La autorización del frontend solo controla la interfaz: el backend debe validar la sesión y aplicar permisos en cada endpoint.
+
+### Usuarios y roles
+
+El módulo `users` permite consultar usuarios, crear cuentas y administrar roles. El frontend consume `GET /users`, `GET /roles`, `POST /users`, `POST /roles` y `PUT /roles/:id`. La creación de usuario envía `username`, `password`, `profile.name` y el `roleId` seleccionado; por ejemplo:
+
+```json
+{
+  "username": "operador",
+  "password": "contraseña-definida-por-el-administrador",
+  "profile": { "name": "Nombre Apellido" },
+  "roleId": 1
+}
+```
+
+En la pestaña **Roles y permisos** se pueden crear roles con `name` y una lista `permissions`, o modificar los permisos de un rol existente. La lista se envía al backend como arreglo de strings y admite los permisos reconocidos arriba; `*` equivale a acceso completo. La pantalla solo está disponible para usuarios autorizados con el permiso `users` o `*`; el backend debe proteger también estos endpoints.
 
 ### Inventario y movimientos
 
-El módulo `inventory` agrupa las existencias de `GET /lotes` por producto y unidad de medida para mostrar la suma de `quantityAvailable`; no combina productos ni unidades distintos. El detalle de cada producto se carga bajo demanda desde `GET /lotes/producto/:productId/existencias`, cuya respuesta incluye `productoId`, `producto`, `unidad` y `lotes` con `id`, `codigo`, `proveedor`, `fechaIngreso`, `fechaVencimiento`, `cantidadInicial` y `cantidadDisponible`. El historial se consulta en `GET /movimientos-inventario`. El frontend es de solo lectura y no calcula `balancePrevius`/`balanceCurrent`; esos balances corresponden al backend. Para mostrar cada movimiento se recomienda que la respuesta incluya `batch` con `product` (incluida su unidad de medida), `typeMovement` y `ordersProduction` cuando exista, además de `quantity`, `balancePrevius`, `balanceCurrent`, `date` y `observation`.
+El módulo `inventory` agrupa las existencias de `GET /lotes` por producto y unidad de medida para mostrar la suma de `quantityAvailable`; no combina productos ni unidades distintos. El detalle de cada producto se carga bajo demanda desde `GET /lotes/producto/:productId/existencias`, cuya respuesta incluye `productoId`, `producto`, `unidad` y `lotes` con `id`, `codigo`, `proveedor`, `fechaIngreso`, `fechaVencimiento`, `cantidadInicial` y `cantidadDisponible`. El historial se consulta en `GET /movimientos-inventario`; para registrar movimientos, la interfaz usa `GET /tipos-movimiento` y `POST /movimientos-inventario`, enviando `batchId`, `typeMovementId`, `quantity`, `date` y `observation`. El backend debe validar el tipo y el lote, actualizar la existencia y calcular `balancePrevius`/`balanceCurrent` de forma transaccional; el frontend no calcula esos saldos. Para mostrar cada movimiento se recomienda que la respuesta incluya `batch` con `product` (incluida su unidad de medida), `typeMovement` y `ordersProduction` cuando exista, además de `quantity`, `balancePrevius`, `balanceCurrent`, `date` y `observation`.
 
 ### Pedidos y clientes
 

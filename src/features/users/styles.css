@@ -1,0 +1,46 @@
+.role-permission-group {
+  min-width: 0;
+  margin: 18px 0 0;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.role-permission-group legend {
+  padding: 0 5px;
+  color: #536057;
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.role-permission-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 16px;
+}
+
+.role-permission-option {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  color: #536057;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.role-permission-option input {
+  flex: 0 0 auto;
+  margin: 1px 0 0;
+  accent-color: var(--green-700);
+}
+
+.role-permission-list {
+  max-width: 560px;
+  white-space: normal;
+}
+
+@media (max-width: 560px) {
+  .role-permission-options {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

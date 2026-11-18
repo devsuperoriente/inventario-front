@@ -5,7 +5,7 @@ import Modal from "../../../components/ui/Modal.jsx";
 import PageHeading from "../../../components/ui/PageHeading.jsx";
 import { useAuth } from "../../../auth/useAuth.js";
 import { getClients } from "../../clients/services/clientsApi.js";
-import { getProducts } from "../../products/services/productsApi.js";
+import { getAllProducts } from "../../products/services/productsApi.js";
 import DeleteOrderModal from "../components/DeleteOrderModal.jsx";
 import OrderFilters from "../components/OrderFilters.jsx";
 import OrderForm from "../components/OrderForm.jsx";
@@ -151,7 +151,7 @@ function OrdersPage() {
     try {
       const [allDetails, productList] = await Promise.all([
         getOrderDetails(),
-        getProducts(),
+        getAllProducts(),
       ]);
       if (detailRequestId.current !== requestId) return;
 

@@ -39,6 +39,19 @@ function InventoryMovementsTable({ movements, batchesById }) {
             const batch = getMovementBatch(movement, batchesById);
             const product = getMovementProduct(movement, batch);
             const unit = product?.unitsMeasurement?.abbreviation;
+            const unitSuffix = unit ? ` ${unit}` : "";
+            const quantity =
+              movement.quantity == null
+                ? "—"
+                : [movement.quantity, unit].filter(Boolean).join(" ");
+            const previousBalance =
+              movement.balancePrevius == null
+                ? "—"
+                : `${movement.balancePrevius}${unitSuffix}`;
+            const currentBalance =
+              movement.balanceCurrent == null
+                ? "—"
+                : `${movement.balanceCurrent}${unitSuffix}`;
             return (
               <tr key={movement.id}>
                 <td data-label="Fecha">{getMovementDate(movement) || "—"}</td>
@@ -53,21 +66,9 @@ function InventoryMovementsTable({ movements, batchesById }) {
                     movement.typeMovementName ??
                     "—"}
                 </td>
-                <td data-label="Cantidad">
-                  {movement.quantity == null
-                    ? "—"
-                    : `${movement.quantity}${unit ? ` ${unit}` : ""}`}
-                </td>
-                <td data-label="Saldo anterior">
-                  {movement.balancePrevius == null
-                    ? "—"
-                    : `${movement.balancePrevius}${unit ? ` ${unit}` : ""}`}
-                </td>
-                <td data-label="Saldo actual">
-                  {movement.balanceCurrent == null
-                    ? "—"
-                    : `${movement.balanceCurrent}${unit ? ` ${unit}` : ""}`}
-                </td>
+                <td data-label="Cantidad">{quantity}</td>
+                <td data-label="Saldo anterior">{previousBalance}</td>
+                <td data-label="Saldo actual">{currentBalance}</td>
                 <td data-label="Orden de producción">
                   {getMovementOrderLabel(movement)}
                 </td>

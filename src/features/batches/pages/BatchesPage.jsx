@@ -2,8 +2,8 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import EmptyState from "../../../components/feedback/EmptyState.jsx";
 import Toast from "../../../components/feedback/Toast.jsx";
 import PageHeading from "../../../components/ui/PageHeading.jsx";
-import { getProducts } from "../../products/services/productsApi.js";
-import { getProviders } from "../../providers/services/ProviderApi.js";
+import { getAllProducts } from "../../products/services/productsApi.js";
+import { getAllProviders } from "../../providers/services/ProviderApi.js";
 import BatchFilters from "../components/BatchFilters.jsx";
 import BatchDetailsModal from "../components/BatchDetailsModal.jsx";
 import BatchForm from "../components/BatchForm.jsx";
@@ -16,6 +16,91 @@ import {
   updateBatch,
   uploadBatchImage,
 } from "../services/batchesApi.js";
+
+function renderBatchContent({
+  loadError,
+  loading,
+  products,
+  providers,
+  batches,
+  filteredBatches,
+  search,
+  setSearch,
+  setLoading,
+  setLoadError,
+  fetchData,
+  deletingId,
+  setViewingBatch,
+  setBatchToDelete,
+  setDeleteError,
+  openEditForm,
+}) {
+  if (loadError) {
+    return (
+      <div className="feature-load-error" role="alert">
+        <p>No se pudieron cargar lotes, productos o proveedores: {loadError}</p>
+        <button
+          className="btn-secondary"
+          onClick={() => {
+            setLoading(true);
+            setLoadError("");
+            fetchData();
+          }}
+          type="button"
+        >
+          Reintentar
+        </button>
+      </div>
+    );
+  }
+
+  if (loading) {
+    return <output className="feature-loading">Cargando lotes...</output>;
+  }
+
+  if (products.length === 0) {
+    return (
+      <EmptyState
+        title="Primero registra un producto"
+        description="Cada lote debe estar relacionado con un producto."
+      />
+    );
+  }
+
+  if (providers.length === 0) {
+    return (
+      <EmptyState
+        title="Primero registra un proveedor"
+        description="Cada lote debe estar relacionado con su proveedor."
+      />
+    );
+  }
+
+  if (batches.length === 0) {
+    return (
+      <EmptyState
+        title="Aún no hay lotes"
+        description="Crea un lote y relaciónalo con un producto y su proveedor."
+      />
+    );
+  }
+
+  return (
+    <>
+      <BatchFilters search={search} onSearchChange={setSearch} />
+      <BatchTable
+        deletingId={deletingId}
+        items={filteredBatches}
+        onViewDetails={setViewingBatch}
+        onDelete={(batch) => {
+          setBatchToDelete(batch);
+          setDeleteError("");
+        }}
+        onEdit={openEditForm}
+      />
+    </>
+  );
+}
 
 function BatchesPage() {
   const [batches, setBatches] = useState([]);
@@ -40,8 +125,8 @@ function BatchesPage() {
     try {
       const [batchData, productData, providerData] = await Promise.all([
         getBatches(),
-        getProducts(),
-        getProviders(),
+        getAllProducts(),
+        getAllProviders(),
       ]);
       setBatches(batchData);
       setProducts(productData);
@@ -58,7 +143,7 @@ function BatchesPage() {
   useEffect(() => {
     let isCurrent = true;
 
-    Promise.all([getBatches(), getProducts(), getProviders()])
+    Promise.all([getBatches(), getAllProducts(), getAllProviders()])
       .then(([batchData, productData, providerData]) => {
         if (!isCurrent) return;
         setBatches(batchData);
@@ -193,57 +278,24 @@ function BatchesPage() {
           </button>
         </div>
 
-        {loadError ? (
-          <div className="feature-load-error" role="alert">
-            <p>
-              No se pudieron cargar lotes, productos o proveedores: {loadError}
-            </p>
-            <button
-              className="btn-secondary"
-              onClick={() => {
-                setLoading(true);
-                setLoadError("");
-                fetchData();
-              }}
-              type="button"
-            >
-              Reintentar
-            </button>
-          </div>
-        ) : loading ? (
-          <p className="feature-loading" role="status">
-            Cargando lotes...
-          </p>
-        ) : products.length === 0 ? (
-          <EmptyState
-            title="Primero registra un producto"
-            description="Cada lote debe estar relacionado con un producto."
-          />
-        ) : providers.length === 0 ? (
-          <EmptyState
-            title="Primero registra un proveedor"
-            description="Cada lote debe estar relacionado con su proveedor."
-          />
-        ) : batches.length === 0 ? (
-          <EmptyState
-            title="Aún no hay lotes"
-            description="Crea un lote y relaciónalo con un producto y su proveedor."
-          />
-        ) : (
-          <>
-            <BatchFilters search={search} onSearchChange={setSearch} />
-            <BatchTable
-              deletingId={deletingId}
-              items={filteredBatches}
-              onViewDetails={setViewingBatch}
-              onDelete={(batch) => {
-                setBatchToDelete(batch);
-                setDeleteError("");
-              }}
-              onEdit={openEditForm}
-            />
-          </>
-        )}
+        {renderBatchContent({
+          loadError,
+          loading,
+          products,
+          providers,
+          batches,
+          filteredBatches,
+          search,
+          setSearch,
+          setLoading,
+          setLoadError,
+          fetchData,
+          deletingId,
+          setViewingBatch,
+          setBatchToDelete,
+          setDeleteError,
+          openEditForm,
+        })}
       </section>
 
       {formOpen && (

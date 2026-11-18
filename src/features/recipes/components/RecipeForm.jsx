@@ -1,5 +1,6 @@
 import { useState } from "react";
 import Modal from "../../../components/ui/Modal.jsx";
+import SearchableSelect from "../../../components/ui/SearchableSelect.jsx";
 
 function RecipeForm({
   products,
@@ -46,6 +47,15 @@ function RecipeForm({
     });
   }
 
+  let submitButtonText;
+  if (submitting) {
+    submitButtonText = "Guardando...";
+  } else if (initialValues) {
+    submitButtonText = "Guardar cambios";
+  } else {
+    submitButtonText = "Guardar receta";
+  }
+
   return (
     <Modal
       closeDisabled={submitting}
@@ -55,25 +65,21 @@ function RecipeForm({
     >
       <form className="entity-form" onSubmit={handleSubmit}>
         <div className="entity-form-grid">
-          <label className="entity-form-field">
-            <span>
-              Producto final <span aria-hidden="true">*</span>
-            </span>
-            <select
-              onChange={handleChange}
-              required
-              name="productId"
-              value={formData.productId}
-            >
-              <option value="">Selecciona un producto final</option>
-              {finalProducts.map((product) => (
-                <option key={product.id} value={product.id}>
-                  {product.name}
-                  {product.code ? ` · ${product.code}` : ""}
-                </option>
-              ))}
-            </select>
-          </label>
+          <SearchableSelect
+            label="Producto final"
+            name="productId"
+            onValueChange={(value) =>
+              setFormData((current) => ({ ...current, productId: value }))
+            }
+            options={finalProducts.map((product) => ({
+              value: String(product.id),
+              label: `${product.name}${product.code ? ` · ${product.code}` : ""}`,
+              searchText: `${product.name} ${product.code ?? ""}`,
+            }))}
+            placeholder="Selecciona un producto final"
+            required
+            value={formData.productId}
+          />
           <label className="entity-form-field">
             <span>
               Nombre <span aria-hidden="true">*</span>
@@ -149,11 +155,7 @@ function RecipeForm({
             disabled={submitting || finalProducts.length === 0}
             type="submit"
           >
-            {submitting
-              ? "Guardando..."
-              : initialValues
-                ? "Guardar cambios"
-                : "Guardar receta"}
+            {submitButtonText}
           </button>
         </div>
       </form>

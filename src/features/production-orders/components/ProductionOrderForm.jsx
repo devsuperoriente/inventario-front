@@ -1,3 +1,5 @@
+import SearchableSelect from "../../../components/ui/SearchableSelect.jsx";
+
 function ProductionOrderForm({
   states,
   stateId,
@@ -11,25 +13,31 @@ function ProductionOrderForm({
   pendingCount,
   onCreate,
 }) {
+  let createButtonLabel;
+  if (creating) {
+    createButtonLabel = "Creando órdenes...";
+  } else if (pendingCount === 0) {
+    createButtonLabel = "Órdenes creadas";
+  } else {
+    createButtonLabel = `Crear ${pendingCount} orden${pendingCount === 1 ? "" : "es"} de producción`;
+  }
+
   return (
     <div className="entity-form production-order-controls">
       <div className="entity-form-grid">
-        <label className="entity-form-field">
-          <span>Estado inicial</span>
-          <select
-            disabled={creating}
-            onChange={(event) => onStateChange(event.target.value)}
-            required
-            value={stateId}
-          >
-            <option value="">Selecciona un estado</option>
-            {states.map((state) => (
-              <option key={state.id} value={state.id}>
-                {state.name}
-              </option>
-            ))}
-          </select>
-        </label>
+        <SearchableSelect
+          disabled={creating}
+          label="Estado inicial"
+          name="stateId"
+          onValueChange={onStateChange}
+          options={states.map((state) => ({
+            value: String(state.id),
+            label: state.name,
+          }))}
+          placeholder="Selecciona un estado"
+          required
+          value={stateId}
+        />
         <label className="entity-form-field">
           <span>Observación (opcional)</span>
           <input
@@ -46,10 +54,10 @@ function ProductionOrderForm({
         </p>
       )}
       {dateChanged && (
-        <p className="form-error" role="status">
+        <output className="form-error">
           La fecha cambió. Consolida los pedidos nuevamente antes de crear
           órdenes.
-        </p>
+        </output>
       )}
       {createError && (
         <p className="form-error" role="alert">
@@ -69,11 +77,7 @@ function ProductionOrderForm({
           onClick={onCreate}
           type="button"
         >
-          {creating
-            ? "Creando órdenes..."
-            : pendingCount === 0
-              ? "Órdenes creadas"
-              : `Crear ${pendingCount} orden${pendingCount === 1 ? "" : "es"} de producción`}
+          {createButtonLabel}
         </button>
       </div>
     </div>

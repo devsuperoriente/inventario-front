@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import EmptyState from "../../../components/feedback/EmptyState.jsx";
 import Toast from "../../../components/feedback/Toast.jsx";
 import PageHeading from "../../../components/ui/PageHeading.jsx";
-import { getProducts } from "../../products/services/productsApi.js";
+import { getAllProducts } from "../../products/services/productsApi.js";
 import DeleteRecipeModal from "../components/DeleteRecipeModal.jsx";
 import RecipeDetailsModal from "../components/detail/RecipeDetailsModal.jsx";
 import RecipeForm from "../components/RecipeForm.jsx";
@@ -37,7 +37,7 @@ function RecipesPage() {
     try {
       const [recipeData, productData] = await Promise.all([
         getRecipes(),
-        getProducts(),
+        getAllProducts(),
       ]);
       setRecipes(recipeData);
       setProducts(productData);
@@ -54,7 +54,7 @@ function RecipesPage() {
 
   useEffect(() => {
     let isCurrent = true;
-    Promise.all([getRecipes(), getProducts()])
+    Promise.all([getRecipes(), getAllProducts()])
       .then(([recipeData, productData]) => {
         if (!isCurrent) return;
         setRecipes(recipeData);

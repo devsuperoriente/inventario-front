@@ -1,5 +1,6 @@
 import { useState } from "react";
 import Modal from "../../../components/ui/Modal.jsx";
+import SearchableSelect from "../../../components/ui/SearchableSelect.jsx";
 
 function getTodayDate() {
   const now = new Date();
@@ -50,6 +51,15 @@ function OrderForm({
     });
   }
 
+  let submitButtonText;
+  if (submitting) {
+    submitButtonText = "Guardando...";
+  } else if (initialValues) {
+    submitButtonText = "Guardar cambios";
+  } else {
+    submitButtonText = "Guardar pedido";
+  }
+
   return (
     <Modal
       closeDisabled={submitting}
@@ -59,29 +69,26 @@ function OrderForm({
     >
       <form className="entity-form" onSubmit={handleSubmit}>
         <div className="entity-form-grid order-form-grid">
-          <label className="entity-form-field">
-            <span>
-              Cliente <span aria-hidden="true">*</span>
-            </span>
-            <select
-              disabled={clientsLoading || clients.length === 0}
-              name="clientId"
-              onChange={handleChange}
-              required
-              value={formData.clientId}
-            >
-              <option value="">
-                {clientsLoading
-                  ? "Cargando clientes..."
-                  : "Selecciona un cliente"}
-              </option>
-              {clients.map((client) => (
-                <option key={client.id} value={client.id}>
-                  {client.name}
-                </option>
-              ))}
-            </select>
-          </label>
+          <SearchableSelect
+            disabled={clientsLoading || clients.length === 0}
+            label="Cliente"
+            name="clientId"
+            onValueChange={(value) =>
+              setFormData((currentData) => ({
+                ...currentData,
+                clientId: value,
+              }))
+            }
+            options={clients.map((client) => ({
+              value: String(client.id),
+              label: client.name,
+            }))}
+            placeholder={
+              clientsLoading ? "Cargando clientes..." : "Selecciona un cliente"
+            }
+            required
+            value={formData.clientId}
+          />
 
           <label className="entity-form-field">
             <span>
@@ -139,11 +146,7 @@ function OrderForm({
             }
             type="submit"
           >
-            {submitting
-              ? "Guardando..."
-              : initialValues
-                ? "Guardar cambios"
-                : "Guardar orden"}
+            {submitButtonText}
           </button>
         </div>
       </form>

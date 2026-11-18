@@ -1,11 +1,17 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import EmptyState from "../../../components/feedback/EmptyState.jsx";
+import Toast from "../../../components/feedback/Toast.jsx";
 import PageHeading from "../../../components/ui/PageHeading.jsx";
 import { getBatches } from "../../batches/services/batchesApi.js";
+import { getMovementTypes } from "../../types-movement/services/movementTypesApi.js";
 import InventoryBalancesTable from "../components/InventoryBalancesTable.jsx";
+import InventoryMovementForm from "../components/InventoryMovementForm.jsx";
 import InventoryMovementsTable from "../components/InventoryMovementsTable.jsx";
 import InventorySectionTabs from "../components/InventorySectionTabs.jsx";
-import { getInventoryMovements } from "../services/inventoryMovementsApi.js";
+import {
+  createInventoryMovement,
+  getInventoryMovements,
+} from "../services/inventoryMovementsApi.js";
 import { getStock } from "../services/inventoryStockApi.js";
 import {
   getMovementBatch,
@@ -16,6 +22,7 @@ function InventoryPage() {
   const [activeTab, setActiveTab] = useState("stock");
   const [stock, setStock] = useState([]);
   const [batches, setBatches] = useState([]);
+  const [movementTypes, setMovementTypes] = useState([]);
   const [movements, setMovements] = useState([]);
   const [stockSearch, setStockSearch] = useState("");
   const [movementSearch, setMovementSearch] = useState("");
@@ -24,8 +31,15 @@ function InventoryPage() {
   const [movementsLoading, setMovementsLoading] = useState(true);
   const [stockError, setStockError] = useState("");
   const [movementsError, setMovementsError] = useState("");
+  const [batchOptionsError, setBatchOptionsError] = useState("");
+  const [movementTypesError, setMovementTypesError] = useState("");
+  const [movementOptionsLoading, setMovementOptionsLoading] = useState(true);
+  const [movementFormOpen, setMovementFormOpen] = useState(false);
+  const [movementFormError, setMovementFormError] = useState("");
+  const [movementSaving, setMovementSaving] = useState(false);
+  const [toast, setToast] = useState(null);
 
-  async function refreshStock() {
+  const refreshStock = useCallback(async () => {
     setStockLoading(true);
     setStockError("");
     try {
@@ -38,9 +52,9 @@ function InventoryPage() {
     } finally {
       setStockLoading(false);
     }
-  }
+  }, []);
 
-  async function refreshMovements() {
+  const refreshMovements = useCallback(async () => {
     setMovementsLoading(true);
     setMovementsError("");
     try {
@@ -57,7 +71,43 @@ function InventoryPage() {
     } finally {
       setMovementsLoading(false);
     }
-  }
+  }, []);
+
+  const refreshBatches = useCallback(async () => {
+    setBatchOptionsError("");
+    try {
+      const result = await getBatches();
+      if (!Array.isArray(result)) {
+        throw new Error("El endpoint de lotes debe responder con una lista.");
+      }
+      setBatches(result);
+    } catch (error) {
+      console.error("Error al cargar lotes para movimientos:", error);
+      setBatchOptionsError(error.message);
+    }
+  }, []);
+
+  const refreshMovementTypes = useCallback(async () => {
+    setMovementTypesError("");
+    try {
+      const result = await getMovementTypes();
+      if (!Array.isArray(result)) {
+        throw new Error(
+          "El endpoint de tipos de movimiento debe responder con una lista.",
+        );
+      }
+      setMovementTypes(result);
+    } catch (error) {
+      console.error("Error al cargar tipos de movimiento:", error);
+      setMovementTypesError(error.message);
+    }
+  }, []);
+
+  const refreshMovementOptions = useCallback(async () => {
+    setMovementOptionsLoading(true);
+    await Promise.all([refreshBatches(), refreshMovementTypes()]);
+    setMovementOptionsLoading(false);
+  }, [refreshBatches, refreshMovementTypes]);
 
   useEffect(() => {
     let isCurrent = true;
@@ -76,15 +126,6 @@ function InventoryPage() {
       })
       .finally(() => {
         if (isCurrent) setStockLoading(false);
-      });
-
-    // Cargar lotes auxiliares para el detalle de movimientos
-    getBatches()
-      .then((result) => {
-        if (Array.isArray(result) && isCurrent) setBatches(result);
-      })
-      .catch((error) => {
-        console.error("Error al cargar lotes auxiliares:", error);
       });
 
     // Cargar movimientos de inventario
@@ -109,6 +150,86 @@ function InventoryPage() {
       isCurrent = false;
     };
   }, []);
+
+  useEffect(() => {
+    let isCurrent = true;
+
+    Promise.allSettled([getBatches(), getMovementTypes()])
+      .then(([batchesResult, typesResult]) => {
+        if (!isCurrent) return;
+
+        if (batchesResult.status === "fulfilled") {
+          if (Array.isArray(batchesResult.value)) {
+            setBatches(batchesResult.value);
+          } else {
+            const error = new Error(
+              "El endpoint de lotes debe responder con una lista.",
+            );
+            console.error("Error al cargar lotes para movimientos:", error);
+            setBatchOptionsError(error.message);
+          }
+        } else {
+          console.error(
+            "Error al cargar lotes para movimientos:",
+            batchesResult.reason,
+          );
+          setBatchOptionsError(batchesResult.reason.message);
+        }
+
+        if (typesResult.status === "fulfilled") {
+          if (Array.isArray(typesResult.value)) {
+            setMovementTypes(typesResult.value);
+          } else {
+            const error = new Error(
+              "El endpoint de tipos de movimiento debe responder con una lista.",
+            );
+            console.error("Error al cargar tipos de movimiento:", error);
+            setMovementTypesError(error.message);
+          }
+        } else {
+          console.error(
+            "Error al cargar tipos de movimiento:",
+            typesResult.reason,
+          );
+          setMovementTypesError(typesResult.reason.message);
+        }
+      })
+      .finally(() => {
+        if (isCurrent) setMovementOptionsLoading(false);
+      });
+
+    return () => {
+      isCurrent = false;
+    };
+  }, []);
+
+  const handleCreateMovement = useCallback(
+    async (movementData) => {
+      setMovementSaving(true);
+      setMovementFormError("");
+      setToast(null);
+
+      try {
+        await createInventoryMovement(movementData);
+        setMovementFormOpen(false);
+        await Promise.all([
+          refreshMovements(),
+          refreshStock(),
+          refreshMovementOptions(),
+        ]);
+        setToast({
+          type: "success",
+          message: "Movimiento creado correctamente.",
+        });
+      } catch (error) {
+        console.error("Error al crear movimiento de inventario:", error);
+        setMovementFormError(error.message);
+      } finally {
+        setMovementSaving(false);
+      }
+    },
+    [refreshMovementOptions, refreshMovements, refreshStock],
+  );
 
   const batchesById = useMemo(
     () => new Map(batches.map((batch) => [String(batch.id), batch])),
@@ -264,15 +385,60 @@ function InventoryPage() {
                 {filteredMovements.length} de {movements.length} movimientos
               </p>
             </div>
-            <button
-              className="btn-secondary"
-              disabled={movementsLoading}
-              onClick={refreshMovements}
-              type="button"
-            >
-              {movementsLoading ? "Actualizando..." : "Actualizar"}
-            </button>
+            <div className="inventory-ledger-actions">
+              <button
+                className="btn-primary"
+                disabled={
+                  movementOptionsLoading ||
+                  batches.length === 0 ||
+                  movementTypes.length === 0 ||
+                  Boolean(batchOptionsError || movementTypesError)
+                }
+                onClick={() => {
+                  setMovementFormError("");
+                  setMovementFormOpen(true);
+                }}
+                type="button"
+              >
+                + Crear movimiento
+              </button>
+              <button
+                className="btn-secondary"
+                disabled={movementsLoading}
+                onClick={refreshMovements}
+                type="button"
+              >
+                {movementsLoading ? "Actualizando..." : "Actualizar"}
+              </button>
+            </div>
           </div>
+          {(batchOptionsError || movementTypesError) && (
+            <div className="feature-load-error" role="alert">
+              <p>
+                No se pudieron cargar los datos para crear movimientos:{" "}
+                {[batchOptionsError, movementTypesError]
+                  .filter(Boolean)
+                  .join(" ")}
+              </p>
+              <button
+                className="btn-secondary"
+                disabled={movementOptionsLoading}
+                onClick={refreshMovementOptions}
+                type="button"
+              >
+                {movementOptionsLoading ? "Cargando..." : "Reintentar"}
+              </button>
+            </div>
+          )}
+          {!movementOptionsLoading &&
+            !batchOptionsError &&
+            !movementTypesError &&
+            (batches.length === 0 || movementTypes.length === 0) && (
+              <p className="inventory-movement-prerequisite" role="status">
+                Para crear un movimiento, registra al menos un lote y un tipo de
+                movimiento.
+              </p>
+            )}
           {movementsError ? (
             <div className="feature-load-error" role="alert">
               <p>No se pudieron cargar los movimientos: {movementsError}</p>
@@ -324,6 +490,26 @@ function InventoryPage() {
           )}
         </section>
       )}
+      {movementFormOpen && (
+        <InventoryMovementForm
+          batches={batches}
+          error={movementFormError}
+          movementTypes={movementTypes}
+          onCancel={() => {
+            setMovementFormOpen(false);
+            setMovementFormError("");
+          }}
+          onSubmit={handleCreateMovement}
+          submitting={movementSaving}
+        />
+      )}
+      <Toast
+        duration={4500}
+        key={toast?.message ?? "empty-inventory-toast"}
+        message={toast?.message}
+        onClose={() => setToast(null)}
+        type={toast?.type ?? "success"}
+      />
     </>
   );
 }

@@ -47,6 +47,122 @@
   height: 38px;
 }
 
+.searchable-select-field {
+  position: relative;
+}
+
+.searchable-select-field > input[role="combobox"] {
+  height: 38px;
+  width: 100%;
+  padding-right: 34px;
+  border: 1px solid #dfe6e0;
+  border-radius: 7px;
+  outline-color: #6a9e76;
+  color: #29362d;
+  background: #fff;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.searchable-select-field > input[role="combobox"]:disabled {
+  cursor: not-allowed;
+}
+
+.searchable-select-chevron {
+  position: absolute;
+  top: 40px;
+  right: 10px;
+  color: #647168;
+  pointer-events: none;
+  transition: transform 150ms ease;
+}
+
+.searchable-select-field
+  > input[aria-expanded="true"]
+  + .searchable-select-chevron {
+  transform: rotate(180deg);
+}
+
+.searchable-select-inline {
+  position: relative;
+}
+
+.searchable-select-inline > input[role="combobox"] {
+  min-width: 120px;
+  height: 100%;
+  padding: 0 24px 0 0;
+  border: 0;
+  border-radius: 0;
+  outline: 0;
+  background: transparent;
+}
+
+.searchable-select-inline .searchable-select-chevron {
+  top: 50%;
+  right: 8px;
+  transform: translateY(-50%);
+}
+
+.searchable-select-inline
+  > input[aria-expanded="true"]
+  + .searchable-select-chevron {
+  transform: translateY(-50%) rotate(180deg);
+}
+
+.searchable-select-dropdown {
+  position: absolute;
+  z-index: 20;
+  top: calc(100% + 4px);
+  right: 0;
+  left: 0;
+  display: grid;
+  gap: 7px;
+  padding: 8px;
+  border: 1px solid #dfe6e0;
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: 0 10px 24px rgb(22 46 30 / 16%);
+}
+
+.searchable-select-dropdown .searchable-select-search {
+  height: 36px;
+}
+
+.searchable-select-options {
+  max-height: 220px;
+  overflow-y: auto;
+}
+
+.searchable-select-option {
+  display: block;
+  width: 100%;
+  min-height: 34px;
+  padding: 7px 9px;
+  border: 0;
+  border-radius: 5px;
+  color: #29362d;
+  background: #fff;
+  font: inherit;
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.searchable-select-option:hover,
+.searchable-select-option:focus-visible,
+.searchable-select-option[aria-selected="true"] {
+  outline: none;
+  color: #2c5838;
+  background: #f1f7f2;
+}
+
+.searchable-select-empty {
+  margin: 0;
+  padding: 10px 9px;
+  color: #78827b;
+  font-size: 12px;
+}
+
 .entity-form-actions {
   display: flex;
   justify-content: flex-end;

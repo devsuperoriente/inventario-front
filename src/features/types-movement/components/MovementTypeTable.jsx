@@ -1,11 +1,5 @@
 import EmptyState from "../../../components/feedback/EmptyState.jsx";
 
-const directionLabels = {
-  entrada: "Entrada",
-  salida: "Salida",
-  ajuste: "Ajuste",
-};
-
 function MovementTypeTable({ items, onEdit, onDelete, deletingId }) {
   if (items.length === 0) {
     return <EmptyState title="No se encontraron tipos de movimiento" />;
