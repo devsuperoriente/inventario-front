@@ -94,6 +94,11 @@ function AppLayout({
         modules={modules}
         activeModule={activeModule}
         onModuleChange={handleModuleChange}
+        isExpanded={
+          isCompactViewport
+            ? isNavigationOpen
+            : !isSidebarCollapsed || isSidebarPreviewOpen
+        }
         onPointerEnter={(event) => {
           if (
             event.pointerType === "mouse" &&

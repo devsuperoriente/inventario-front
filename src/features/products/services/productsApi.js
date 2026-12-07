@@ -48,13 +48,16 @@ export function getProducts(options) {
 export async function getAllProducts(limit = 500) {
   const firstPage = await getProductsPage({ page: 1, limit });
 
-  const products = [...firstPage.items];
-  for (let page = 2; page <= Number(firstPage.meta.lastPage); page += 1) {
-    const response = await getProductsPage({ page, limit });
-    products.push(...response.items);
-  }
+  const remainingPages = Array.from(
+    { length: Math.max(0, Number(firstPage.meta.lastPage) - 1) },
+    (_, index) => getProductsPage({ page: index + 2, limit }),
+  );
+  const responses = await Promise.all(remainingPages);
 
-  return products;
+  return responses.reduce(
+    (products, response) => [...products, ...response.items],
+    [...firstPage.items],
+  );
 }
 
 export function getProductByName(name) {

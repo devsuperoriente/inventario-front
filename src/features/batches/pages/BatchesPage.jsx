@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useAuth } from "../../../auth/useAuth.js";
+import BlockingOverlay from "../../../components/feedback/BlockingOverlay.jsx";
 import EmptyState from "../../../components/feedback/EmptyState.jsx";
 import Toast from "../../../components/feedback/Toast.jsx";
 import PageHeading from "../../../components/ui/PageHeading.jsx";
@@ -17,6 +19,8 @@ import {
   uploadBatchImage,
 } from "../services/batchesApi.js";
 
+const BATCHES_PAGE_SIZE = 10;
+
 function renderBatchContent({
   loadError,
   loading,
@@ -24,6 +28,10 @@ function renderBatchContent({
   providers,
   batches,
   filteredBatches,
+  pageBatches,
+  currentPage,
+  lastPage,
+  setPage,
   search,
   setSearch,
   setLoading,
@@ -34,6 +42,10 @@ function renderBatchContent({
   setBatchToDelete,
   setDeleteError,
   openEditForm,
+  canRead,
+  canCreate,
+  canUpdate,
+  canDelete,
 }) {
   if (loadError) {
     return (
@@ -58,7 +70,15 @@ function renderBatchContent({
     return <output className="feature-loading">Cargando lotes...</output>;
   }
 
-  if (products.length === 0) {
+  if (!canRead) {
+    return (
+      <p className="finished-batches-no-read" role="status">
+        No tienes permiso para consultar lotes.
+      </p>
+    );
+  }
+
+  if ((canCreate || canUpdate) && products.length === 0) {
     return (
       <EmptyState
         title="Primero registra un producto"
@@ -67,7 +87,7 @@ function renderBatchContent({
     );
   }
 
-  if (providers.length === 0) {
+  if ((canCreate || canUpdate) && providers.length === 0) {
     return (
       <EmptyState
         title="Primero registra un proveedor"
@@ -89,26 +109,73 @@ function renderBatchContent({
     <>
       <BatchFilters search={search} onSearchChange={setSearch} />
       <BatchTable
+        canDelete={canDelete}
+        canUpdate={canUpdate}
         deletingId={deletingId}
-        items={filteredBatches}
+        items={pageBatches}
         onViewDetails={setViewingBatch}
         onDelete={(batch) => {
+          console.log("Batch a eliminar:", batch);
           setBatchToDelete(batch);
           setDeleteError("");
         }}
         onEdit={openEditForm}
       />
+      {lastPage > 1 && (
+        <nav
+          aria-label="Paginación de lotes"
+          className="batches-pagination"
+        >
+          <span>
+            Mostrando {(currentPage - 1) * BATCHES_PAGE_SIZE + 1}-
+            {Math.min(
+              (currentPage - 1) * BATCHES_PAGE_SIZE + pageBatches.length,
+              filteredBatches.length,
+            )}{" "}
+            de {filteredBatches.length}
+          </span>
+          <div>
+            <button
+              className="btn-secondary"
+              disabled={currentPage <= 1}
+              onClick={() => setPage(currentPage - 1)}
+              type="button"
+            >
+              Anterior
+            </button>
+            <span aria-live="polite">
+              Página {currentPage} de {lastPage}
+            </span>
+            <button
+              className="btn-secondary"
+              disabled={currentPage >= lastPage}
+              onClick={() => setPage(currentPage + 1)}
+              type="button"
+            >
+              Siguiente
+            </button>
+          </div>
+        </nav>
+      )}
     </>
   );
 }
 
 function BatchesPage() {
+  const { hasPermission } = useAuth();
+  const canRead = hasPermission("lotes:read");
+  const canCreate = hasPermission("lotes:create");
+  const canUpdate = hasPermission("lotes:update");
+  const canDelete = hasPermission("lotes:delete");
+  const canLoadReferences = canCreate || canUpdate;
+
   const [batches, setBatches] = useState([]);
   const [products, setProducts] = useState([]);
   const [providers, setProviders] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(canRead || canLoadReferences);
   const [loadError, setLoadError] = useState("");
   const [search, setSearch] = useState("");
+  const [page, setPage] = useState(1);
   const [formOpen, setFormOpen] = useState(false);
   const [editingBatch, setEditingBatch] = useState(null);
   const [formError, setFormError] = useState("");
@@ -124,9 +191,9 @@ function BatchesPage() {
   const fetchData = useCallback(async () => {
     try {
       const [batchData, productData, providerData] = await Promise.all([
-        getBatches(),
-        getAllProducts(),
-        getAllProviders(),
+        canRead ? getBatches() : Promise.resolve([]),
+        canLoadReferences ? getAllProducts() : Promise.resolve([]),
+        canLoadReferences ? getAllProviders() : Promise.resolve([]),
       ]);
       setBatches(batchData);
       setProducts(productData);
@@ -138,17 +205,22 @@ function BatchesPage() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [canRead, canLoadReferences]);
 
   useEffect(() => {
     let isCurrent = true;
 
-    Promise.all([getBatches(), getAllProducts(), getAllProviders()])
+    Promise.all([
+      canRead ? getBatches() : Promise.resolve([]),
+      canLoadReferences ? getAllProducts() : Promise.resolve([]),
+      canLoadReferences ? getAllProviders() : Promise.resolve([]),
+    ])
       .then(([batchData, productData, providerData]) => {
         if (!isCurrent) return;
         setBatches(batchData);
         setProducts(productData);
         setProviders(providerData);
+        setLoadError("");
       })
       .catch((error) => {
         console.error("Error al cargar lotes, productos o proveedores:", error);
@@ -161,7 +233,7 @@ function BatchesPage() {
     return () => {
       isCurrent = false;
     };
-  }, []);
+  }, [canRead, canLoadReferences]);
 
   const filteredBatches = useMemo(() => {
     const normalizedSearch = search.trim().toLocaleLowerCase();
@@ -179,31 +251,62 @@ function BatchesPage() {
       ),
     );
   }, [batches, search]);
+  const lastPage = Math.max(
+    1,
+    Math.ceil(filteredBatches.length / BATCHES_PAGE_SIZE),
+  );
+  const currentPage = Math.min(page, lastPage);
+  const pageBatches = filteredBatches.slice(
+    (currentPage - 1) * BATCHES_PAGE_SIZE,
+    currentPage * BATCHES_PAGE_SIZE,
+  );
 
-  async function handleSave({ batchData, imageFile }) {
+  function handleSearchChange(value) {
+    setPage(1);
+    setSearch(value);
+  }
+
+  async function handleSave({ batchData, productsData, registerInSiesa }) {
     setSaving(true);
     setFormError("");
     setToast(null);
     try {
       const wasEditing = Boolean(editingBatch);
-      const imageUrl = imageFile
-        ? await uploadBatchImage(imageFile)
-        : batchData.imageUrl;
-      const payload = imageUrl ? { ...batchData, imageUrl } : batchData;
       if (editingBatch) {
-        await updateBatch(editingBatch.id, payload);
+        const { productData, imageFile } = productsData[0];
+        const imageUrl = imageFile
+          ? await uploadBatchImage(imageFile)
+          : productData.imageUrl;
+        await updateBatch(editingBatch.id, {
+          ...productData,
+          ...batchData,
+          ...(imageUrl ? { imageUrl } : {}),
+        });
       } else {
-        await createBatch(payload);
+        const products = await Promise.all(
+          productsData.map(async ({ productData, imageFile }) => {
+            const imageUrl = imageFile
+              ? await uploadBatchImage(imageFile)
+              : productData.imageUrl;
+            return imageUrl ? { ...productData, imageUrl } : productData;
+          }),
+        );
+
+        await createBatch({ ...batchData, products }, { registerInSiesa });
       }
       setFormOpen(false);
       setEditingBatch(null);
       setLoading(true);
       await fetchData();
+      let successMessage = `Lote creado con ${productsData.length} productos correctamente.`;
+      if (wasEditing) {
+        successMessage = "Lote actualizado correctamente.";
+      } else if (productsData.length === 1) {
+        successMessage = "Lote creado correctamente.";
+      }
       setToast({
         type: "success",
-        message: wasEditing
-          ? "Lote actualizado correctamente."
-          : "Lote creado correctamente.",
+        message: successMessage,
       });
     } catch (error) {
       console.error("Error al guardar lote:", error);
@@ -249,7 +352,17 @@ function BatchesPage() {
     }
   }
 
-  const referencesReady = products.length > 0 && providers.length > 0;
+  const referencesReady =
+    canLoadReferences && products.length > 0 && providers.length > 0;
+  const isBlocking = loading || saving || deletingId !== null;
+  let blockingMessage;
+  if (saving) {
+    blockingMessage = "Guardando lote y productos...";
+  } else if (deletingId !== null) {
+    blockingMessage = "Eliminando lote...";
+  } else {
+    blockingMessage = "Cargando lotes...";
+  }
 
   return (
     <>
@@ -257,7 +370,7 @@ function BatchesPage() {
         className="provider-page-heading"
         eyebrow="INVENTARIO"
         title="Lotes"
-        description="Controla cantidades, fechas y condiciones de lotes recibidos de proveedores."
+        description="Registra lotes con productos y proveedores del catálogo, ya sean creados manualmente o importados desde SIESA."
       />
 
       <section className="panel provider-panel">
@@ -265,17 +378,21 @@ function BatchesPage() {
           <div>
             <h2>Lotes registrados</h2>
             <p>
-              {filteredBatches.length} de {batches.length} lotes
+              {canRead
+                ? `${filteredBatches.length} de ${batches.length} lotes`
+                : "Consulta no disponible"}
             </p>
           </div>
-          <button
-            className="btn-primary"
-            disabled={!referencesReady}
-            onClick={openCreateForm}
-            type="button"
-          >
-            + Nuevo lote
-          </button>
+          {canCreate && (
+            <button
+              className="btn-primary"
+              disabled={!referencesReady}
+              onClick={openCreateForm}
+              type="button"
+            >
+              + Nuevo lote
+            </button>
+          )}
         </div>
 
         {renderBatchContent({
@@ -285,8 +402,12 @@ function BatchesPage() {
           providers,
           batches,
           filteredBatches,
+          pageBatches,
+          currentPage,
+          lastPage,
+          setPage,
           search,
-          setSearch,
+          setSearch: handleSearchChange,
           setLoading,
           setLoadError,
           fetchData,
@@ -295,6 +416,10 @@ function BatchesPage() {
           setBatchToDelete,
           setDeleteError,
           openEditForm,
+          canRead,
+          canCreate,
+          canUpdate,
+          canDelete,
         })}
       </section>
 
@@ -336,6 +461,8 @@ function BatchesPage() {
           onConfirm={handleDelete}
         />
       )}
+
+      {isBlocking && <BlockingOverlay message={blockingMessage} />}
 
       <Toast
         duration={4500}

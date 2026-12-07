@@ -25,10 +25,10 @@
   justify-content: center;
   gap: 8px;
   padding: 0 13px;
-  border: 1px solid #e5ebe6;
+  border: 1px solid var(--color-border);
   border-radius: 8px;
-  color: #647168;
-  background: #fff;
+  color: var(--color-brand-700);
+  background: var(--color-surface);
   font: inherit;
   font-size: 12px;
   font-weight: 650;
@@ -36,17 +36,17 @@
 }
 
 .dosing-tab:hover {
-  background: #f3f6f3;
+  background: var(--color-surface-subtle);
 }
 
 .dosing-tab.is-active {
-  border-color: #548961;
-  color: #2c5838;
-  background: #eff6ef;
+  border-color: var(--color-brand-focus);
+  color: var(--color-brand-800);
+  background: var(--color-brand-50);
 }
 
 .dosing-tab:focus-visible {
-  outline: 2px solid #548961;
+  outline: 2px solid var(--color-brand-focus);
   outline-offset: 2px;
 }
 
@@ -58,15 +58,15 @@
   justify-content: center;
   padding: 0 5px;
   border-radius: 20px;
-  color: #56715d;
-  background: #eaf1eb;
+  color: var(--color-text-secondary);
+  background: var(--color-brand-100);
   font-size: 10px;
   font-variant-numeric: tabular-nums;
 }
 
 .dosing-tab.is-active .dosing-tab-count {
-  color: #fff;
-  background: #548961;
+  color: var(--color-surface);
+  background: var(--color-brand-700);
 }
 
 .dosing-orders-grid {
@@ -82,9 +82,9 @@
   gap: 15px;
   min-width: 0;
   padding: 17px;
-  border: 1px solid #e5ebe6;
+  border: 1px solid var(--color-border);
   border-radius: 12px;
-  background: #fff;
+  background: var(--color-surface);
 }
 
 .dosing-order-heading {
@@ -95,7 +95,7 @@
 }
 
 .dosing-order-label {
-  color: #849087;
+  color: var(--color-text-muted);
   font-size: 10px;
   font-weight: 700;
   letter-spacing: 0.05em;
@@ -104,7 +104,7 @@
 
 .dosing-order-heading h3 {
   margin: 4px 0 0;
-  color: #344139;
+  color: var(--color-brand-800);
   font-size: 15px;
   overflow-wrap: anywhere;
 }
@@ -122,21 +122,175 @@
 
 .dosing-order-details dt {
   margin-bottom: 4px;
-  color: #849087;
+  color: var(--color-text-muted);
   font-size: 10px;
   font-weight: 650;
 }
 
 .dosing-order-details dd {
   margin: 0;
-  color: #344139;
+  color: var(--color-brand-800);
   font-size: 12px;
   font-weight: 600;
   overflow-wrap: anywhere;
 }
 
+.production-order-detail-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin: 0;
+  padding: 18px 22px;
+}
+
+.production-order-detail-grid > div {
+  min-width: 0;
+}
+
+.production-order-detail-grid dt {
+  margin-bottom: 4px;
+  color: var(--color-text-muted);
+  font-size: 11px;
+  font-weight: 650;
+}
+
+.production-order-detail-grid dd {
+  margin: 0;
+  color: var(--color-brand-800);
+  font-size: 13px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
 .dosing-order-action {
   justify-self: end;
+}
+
+.raw-material-progress {
+  display: grid;
+  gap: 16px;
+  padding: 18px 22px 22px;
+}
+
+.production-completion-summary {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  background: var(--color-surface-subtle);
+}
+
+.production-completion-summary > div {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.production-completion-summary span {
+  color: var(--color-text-muted);
+  font-size: 11px;
+  font-weight: 650;
+}
+
+.production-completion-summary strong {
+  color: var(--color-brand-800);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.raw-material-progress-summary {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px 18px;
+  color: var(--color-brand-700);
+  font-size: 12px;
+}
+
+.raw-material-progress-step {
+  display: grid;
+  gap: 10px;
+  padding: 20px;
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  background: var(--color-surface-subtle);
+}
+
+.raw-material-progress-step h3,
+.raw-material-progress-step p {
+  margin: 0;
+}
+
+.raw-material-progress-step h3 {
+  color: var(--color-brand-800);
+  font-size: 18px;
+}
+
+.raw-material-progress-quantity {
+  color: var(--color-brand-800);
+  font-size: 25px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.raw-material-costs {
+  display: grid;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  background: var(--color-surface-subtle);
+}
+
+.raw-material-costs h3 {
+  margin: 0;
+  color: var(--color-brand-800);
+  font-size: 13px;
+}
+
+.raw-material-cost-list {
+  display: grid;
+  gap: 8px;
+}
+
+.raw-material-cost-item,
+.raw-material-cost-total {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--color-brand-700);
+  font-size: 12px;
+}
+
+.raw-material-cost-item strong,
+.raw-material-cost-total strong {
+  color: var(--color-brand-800);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.raw-material-cost-total {
+  padding-top: 10px;
+  border-top: 1px solid var(--color-border);
+  font-weight: 700;
+}
+
+.raw-material-progress-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 10px;
+  padding-top: 4px;
+}
+
+.raw-material-progress-actions > div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
 }
 
 @media (max-width: 600px) {
@@ -159,5 +313,27 @@
 
   .dosing-order-action {
     width: 100%;
+  }
+
+  .production-order-detail-grid {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 14px;
+  }
+
+  .raw-material-progress {
+    padding: 14px;
+  }
+
+  .production-completion-summary {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .raw-material-progress-actions,
+  .raw-material-progress-actions > div {
+    width: 100%;
+  }
+
+  .raw-material-progress-actions > div button {
+    flex: 1;
   }
 }

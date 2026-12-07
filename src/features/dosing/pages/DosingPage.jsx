@@ -3,7 +3,7 @@ import Toast from "../../../components/feedback/Toast.jsx";
 import PageHeading from "../../../components/ui/PageHeading.jsx";
 import { useAuth } from "../../../auth/useAuth.js";
 import "../styles.css";
-import RequiredMaterialsModal from "../../production-orders/components/RequiredMaterialsModal.jsx";
+import RawMaterialProgressModal from "../components/RawMaterialProgressModal.jsx";
 import { getProductionOrders } from "../../production-orders/services/productionOrdersApi.js";
 import DosingOrdersList from "../components/DosingOrdersList.jsx";
 
@@ -61,14 +61,14 @@ function DosingPage() {
     };
   }, []);
 
-  async function handleConsumptionRegistered() {
+  async function handleOrderDispatched() {
     const refreshed = await loadOrders();
     setSelectedOrder(null);
     setToast({
       type: refreshed ? "success" : "error",
       message: refreshed
-        ? "Dosificación iniciada y consumo registrado."
-        : "El consumo se registró, pero no se pudo actualizar la lista. Intenta actualizarla.",
+        ? "Orden despachada a producción y estado actualizado."
+        : "La orden se despachó, pero no se pudo actualizar la lista. Intenta actualizarla.",
     });
   }
 
@@ -76,7 +76,7 @@ function DosingPage() {
     <>
       <PageHeading
         className="provider-page-heading"
-        description="Consulta los insumos requeridos por cada orden e inicia la dosificación registrando el consumo."
+        description="Revisa las materias primas de cada orden en dosificación paso a paso y despáchala a producción."
         eyebrow="PRODUCCIÓN"
         title="Dosificación"
       />
@@ -87,15 +87,17 @@ function DosingPage() {
         onRetry={loadOrders}
         onViewMaterials={setSelectedOrder}
         orders={orders}
+        showStateTabs={false}
+        stateFilter="dosificación"
+        title="Órdenes en dosificación"
       />
 
       {selectedOrder && (
-        <RequiredMaterialsModal
-          canRegisterConsumption={canConsumeProductionOrders()}
+        <RawMaterialProgressModal
+          canDispatch={canConsumeProductionOrders()}
           onClose={() => setSelectedOrder(null)}
-          onConsumptionRegistered={handleConsumptionRegistered}
+          onDispatched={handleOrderDispatched}
           order={selectedOrder}
-          showRecordedConsumption
         />
       )}
 

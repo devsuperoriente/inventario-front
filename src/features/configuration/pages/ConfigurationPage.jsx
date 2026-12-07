@@ -3,6 +3,7 @@ import CategoriesPage from "../../categories/pages/CategoriesPage.jsx";
 import MeasurementUnitsPage from "../../measurement-units/pages/MeasurementUnitsPage.jsx";
 import OrderStatesPage from "../../states/pages/OrderStatesPage.jsx";
 import MovementTypesPage from "../../types-movement/pages/MovementTypesPage.jsx";
+import SiesaConfigurationPanel from "../components/SiesaConfigurationPanel.jsx";
 
 const catalogTabs = [
   {
@@ -17,12 +18,21 @@ const catalogTabs = [
     label: "Tipos de movimiento",
     Page: MovementTypesPage,
   },
+  {
+    id: "siesa-configuration",
+    label: "Conexión SIESA",
+    Page: SiesaConfigurationPanel,
+  },
 ];
 
-function ConfigurationPage({ catalogs }) {
-  const availableTabs = catalogTabs.filter((tab) => catalogs.includes(tab.id));
+function ConfigurationPage({ catalogs, canManageSiesa }) {
+  const availableTabs = catalogTabs.filter((tab) =>
+    tab.id === "siesa-configuration"
+      ? canManageSiesa
+      : catalogs.includes(tab.id),
+  );
   const [selectedTab, setSelectedTab] = useState(availableTabs[0]?.id);
-  const activeTab = availableTabs.find((tab) => tab.id === selectedTab)
+  const activeTab = availableTabs.some((tab) => tab.id === selectedTab)
     ? selectedTab
     : availableTabs[0]?.id;
   const ActivePage = availableTabs.find((tab) => tab.id === activeTab)?.Page;
@@ -51,7 +61,7 @@ function ConfigurationPage({ catalogs }) {
   return (
     <>
       <nav
-        aria-label="Catálogos de configuración"
+        aria-label="Configuración"
         className="configuration-tabs"
         role="tablist"
       >

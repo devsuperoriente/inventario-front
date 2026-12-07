@@ -1,3 +1,4 @@
+import { ChevronLeft, ChevronRight } from "lucide-react";
 function Topbar({
   currentSection,
   user,
@@ -32,9 +33,11 @@ function Topbar({
           }
           type="button"
         >
-          <span />
-          <span />
-          <span />
+          {isNavigationExpanded ? (
+            <ChevronLeft aria-hidden="true" size={20} />
+          ) : (
+            <ChevronRight aria-hidden="true" size={20} />
+          )}
         </button>
         <span className="breadcrumb">PanControl /</span>
         <strong>{currentSection}</strong>

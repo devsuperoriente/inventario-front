@@ -52,7 +52,7 @@
   display: flex;
   gap: 8px;
   margin: 0 0 16px;
-  border-bottom: 1px solid #dfe6e0;
+  border-bottom: 1px solid var(--color-border);
 }
 
 .provider-view-tab {
@@ -60,7 +60,7 @@
   padding: 0 14px;
   border: 0;
   border-bottom: 2px solid transparent;
-  color: #647168;
+  color: var(--color-brand-700);
   background: transparent;
   font: inherit;
   font-size: 12px;
@@ -70,21 +70,21 @@
 
 .provider-view-tab:hover,
 .provider-view-tab.is-active {
-  color: #2c5838;
+  color: var(--color-brand-800);
 }
 
 .provider-view-tab.is-active {
-  border-bottom-color: #548961;
+  border-bottom-color: var(--color-brand-focus);
 }
 
 .provider-view-tab:focus-visible {
-  outline: 2px solid #548961;
+  outline: 2px solid var(--color-brand-focus);
   outline-offset: -2px;
 }
 
 .provider-search-hint {
   margin: -8px 20px 12px;
-  color: #78847d;
+  color: var(--color-text-muted);
   font-size: 11px;
 }
 
@@ -94,7 +94,7 @@
   justify-content: space-between;
   gap: 12px;
   padding: 14px 20px 18px;
-  color: #647168;
+  color: var(--color-brand-700);
   font-size: 12px;
 }
 

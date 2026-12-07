@@ -1,6 +1,15 @@
 import EmptyState from "../../../components/feedback/EmptyState.jsx";
+import { Eye, Pencil, Trash2 } from "lucide-react";
 
-function BatchTable({ items, onViewDetails, onEdit, onDelete, deletingId }) {
+function BatchTable({
+  items,
+  onViewDetails,
+  onEdit,
+  onDelete,
+  deletingId,
+  canUpdate,
+  canDelete,
+}) {
   if (items.length === 0) {
     return (
       <EmptyState
@@ -20,6 +29,7 @@ function BatchTable({ items, onViewDetails, onEdit, onDelete, deletingId }) {
           <tr>
             <th scope="col">Código</th>
             <th scope="col">Producto</th>
+            <th scope="col">Lote factura</th>
             <th scope="col">Proveedor</th>
             <th scope="col">Cantidad inicial</th>
             <th scope="col">Disponible</th>
@@ -43,13 +53,22 @@ function BatchTable({ items, onViewDetails, onEdit, onDelete, deletingId }) {
               <td data-label="Producto">
                 {batch.product?.name ?? batch.productName ?? "—"}
               </td>
+              <td data-label="Lote factura">
+                <strong>{batch.invoiceCode}</strong>
+              </td>
               <td data-label="Proveedor">
                 {batch.provider?.name ?? batch.providerName ?? "—"}
               </td>
               <td data-label="Cantidad inicial">
-                {batch.quantityInitial ?? "—"}
+                {batch.quantityInitial != null
+                  ? `${batch.quantityInitial} ${batch.product?.unitsMeasurement?.abbreviation ?? ""}`.trim()
+                  : "—"}
               </td>
-              <td data-label="Disponible">{batch.quantityAvailable ?? "—"}</td>
+              <td data-label="Disponible">
+                {batch.quantityInitial != null
+                  ? `${batch.quantityAvailable} ${batch.product?.unitsMeasurement?.abbreviation ?? ""}`.trim()
+                  : "—"}
+              </td>
               <td className="batch-column-dates" data-label="Ingreso">
                 {batch.entryDate?.slice(0, 10) ?? "—"}
               </td>
@@ -65,39 +84,36 @@ function BatchTable({ items, onViewDetails, onEdit, onDelete, deletingId }) {
                     title="Ver detalle"
                     type="button"
                   >
-                    <svg aria-hidden="true" viewBox="0 0 20 20" fill="none">
-                      <path d="M2.5 10s2.7-5 7.5-5 7.5 5 7.5 5-2.7 5-7.5 5-7.5-5-7.5-5Z" />
-                      <circle cx="10" cy="10" r="2" />
-                    </svg>
+                    <Eye aria-hidden="true" />
                     <span className="action-label">Detalle</span>
                   </button>
-                  <button
-                    aria-label={`Modificar lote ${batch.code}`}
-                    className="table-action"
-                    onClick={() => onEdit(batch)}
-                    title="Modificar lote"
-                    type="button"
-                  >
-                    <svg aria-hidden="true" viewBox="0 0 20 20" fill="none">
-                      <path d="m13.5 3.5 3 3M4 16l3.4-.7L16 6.7a2.12 2.12 0 0 0-3-3l-8.6 8.6L4 16Z" />
-                    </svg>
-                    <span className="action-label">Modificar</span>
-                  </button>
-                  <button
-                    aria-label={`${deletingId === batch.id ? "Eliminando" : "Eliminar"} lote ${batch.code}`}
-                    className="table-action danger"
-                    disabled={deletingId === batch.id}
-                    onClick={() => onDelete(batch)}
-                    title="Eliminar lote"
-                    type="button"
-                  >
-                    <svg aria-hidden="true" viewBox="0 0 20 20" fill="none">
-                      <path d="M3.5 5.5h13M8 5.5V3.8h4v1.7m-6.5 0 .7 10.7h7.6l.7-10.7M8.2 8.5v5m3.6-5v5" />
-                    </svg>
-                    <span className="action-label">
-                      {deletingId === batch.id ? "Eliminando..." : "Eliminar"}
-                    </span>
-                  </button>
+                  {canUpdate && (
+                    <button
+                      aria-label={`Modificar lote ${batch.code}`}
+                      className="table-action"
+                      onClick={() => onEdit(batch)}
+                      title="Modificar lote"
+                      type="button"
+                    >
+                      <Pencil aria-hidden="true" />
+                      <span className="action-label">Modificar</span>
+                    </button>
+                  )}
+                  {canDelete && (
+                    <button
+                      aria-label={`${deletingId === batch.id ? "Eliminando" : "Eliminar"} lote ${batch.code}`}
+                      className="table-action danger"
+                      disabled={deletingId === batch.id}
+                      onClick={() => onDelete(batch)}
+                      title="Eliminar lote"
+                      type="button"
+                    >
+                      <Trash2 aria-hidden="true" />
+                      <span className="action-label">
+                        {deletingId === batch.id ? "Eliminando..." : "Eliminar"}
+                      </span>
+                    </button>
+                  )}
                 </div>
               </td>
             </tr>

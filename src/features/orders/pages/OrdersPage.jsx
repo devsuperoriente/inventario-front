@@ -34,6 +34,226 @@ function getOrderLabel(order) {
   return order.numberOrder ?? `#${order.id}`;
 }
 
+function OrdersListState({
+  loadError,
+  loading,
+  orders,
+  filteredOrders,
+  search,
+  deletingId,
+  fetchOrders,
+  setLoading,
+  setLoadError,
+  setSearch,
+  setOrderToDelete,
+  setDeleteError,
+  openCreateForm,
+  openEditForm,
+  loadOrderDetails,
+}) {
+  if (loadError) {
+    return (
+      <div className="feature-load-error" role="alert">
+        <p>No se pudieron cargar los pedidos: {loadError}</p>
+        <button
+          className="btn-secondary"
+          onClick={() => {
+            setLoading(true);
+            setLoadError(null);
+            fetchOrders();
+          }}
+          type="button"
+        >
+          Reintentar
+        </button>
+      </div>
+    );
+  }
+  if (loading) {
+    return <output className="feature-loading">Cargando pedidos...</output>;
+  }
+  if (orders.length === 0) {
+    return (
+      <EmptyState
+        title="Aún no hay pedidos"
+        description="Crea un pedido con su cliente, número y fecha. Luego se abrirá automáticamente para agregar sus productos."
+      />
+    );
+  }
+  return (
+    <>
+      <OrderFilters search={search} onSearchChange={setSearch} />
+      <OrderTable
+        deletingId={deletingId}
+        items={filteredOrders}
+        onDelete={(order) => {
+          setOrderToDelete(order);
+          setDeleteError(null);
+        }}
+        onEdit={openEditForm}
+        onViewDetails={loadOrderDetails}
+      />
+    </>
+  );
+}
+
+function OrdersDetailContent(props) {
+  const {
+    detailFormOpen,
+    editingDetail,
+    detailFormError,
+    products,
+    savingDetail,
+    selectedOrder,
+    setDetailFormOpen,
+    setEditingDetail,
+    setDetailFormError,
+    handleSaveDetail,
+    detailToDelete,
+    productsById,
+    detailDeleteError,
+    deletingDetailId,
+    setDetailToDelete,
+    setDetailDeleteError,
+    handleDeleteDetail,
+    details,
+    detailsLoading,
+    detailsError,
+    loadOrderDetails,
+  } = props;
+
+  if (detailFormOpen) {
+    return (
+      <>
+        <h3 className="order-details-form-title">
+          {editingDetail ? "Modificar producto del pedido" : "Agregar producto al pedido"}
+        </h3>
+        <OrderDetailForm
+          error={detailFormError}
+          initialValues={editingDetail}
+          key={editingDetail?.id ?? `new-order-detail-${selectedOrder.id}`}
+          onCancel={() => {
+            setDetailFormOpen(false);
+            setEditingDetail(null);
+            setDetailFormError(null);
+          }}
+          onSubmit={handleSaveDetail}
+          products={products}
+          submitting={savingDetail}
+        />
+      </>
+    );
+  }
+
+  if (detailToDelete) {
+    const detailProductName =
+      detailToDelete.product?.name ??
+      productsById.get(String(detailToDelete.productId))?.name ??
+      "producto";
+
+    return (
+      <div className="order-detail-delete-confirmation">
+        <p>
+          ¿Seguro que deseas quitar <strong>{detailProductName}</strong> del pedido
+          {detailToDelete.amount != null && (
+            <> (cantidad: <strong>{detailToDelete.amount}</strong>)</>
+          )}
+          ?
+        </p>
+        {detailDeleteError && <p className="form-error" role="alert">{detailDeleteError}</p>}
+        <div className="entity-form-actions">
+          <button
+            className="btn-secondary"
+            disabled={deletingDetailId !== null}
+            onClick={() => {
+              setDetailToDelete(null);
+              setDetailDeleteError(null);
+            }}
+            type="button"
+          >
+            Cancelar
+          </button>
+          <button
+            className="btn-danger"
+            disabled={deletingDetailId !== null}
+            onClick={handleDeleteDetail}
+            type="button"
+          >
+            {deletingDetailId !== null ? "Eliminando..." : "Quitar producto"}
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  let detailContent;
+  if (detailsError) {
+    detailContent = (
+      <div className="feature-load-error" role="alert">
+        <p>No se pudo cargar el detalle del pedido: {detailsError}</p>
+        <button
+          className="btn-secondary"
+          onClick={() => loadOrderDetails(selectedOrder)}
+          type="button"
+        >
+          Reintentar
+        </button>
+      </div>
+    );
+  } else if (detailsLoading) {
+    detailContent = (
+      <p className="feature-loading">
+        <output>Cargando productos del pedido...</output>
+      </p>
+    );
+  } else if (products.length === 0) {
+    detailContent = (
+      <EmptyState
+        title="No hay productos disponibles"
+        description="Registra productos en el catálogo antes de agregarlos a un pedido."
+      />
+    );
+  } else {
+    detailContent = (
+      <OrderDetailTable
+        deletingId={deletingDetailId}
+        items={details}
+        onDelete={(detail) => {
+          setDetailToDelete(detail);
+          setDetailDeleteError(null);
+        }}
+        onEdit={(detail) => {
+          setEditingDetail(detail);
+          setDetailFormError(null);
+          setDetailFormOpen(true);
+        }}
+        productsById={productsById}
+      />
+    );
+  }
+
+  return (
+    <>
+      <div className="order-details-toolbar">
+        <p>{details.length} producto{details.length === 1 ? "" : "s"} en el pedido</p>
+        <button
+          className="btn-primary"
+          disabled={detailsLoading || products.length === 0}
+          onClick={() => {
+            setEditingDetail(null);
+            setDetailFormError(null);
+            setDetailFormOpen(true);
+          }}
+          type="button"
+        >
+          + Agregar producto
+        </button>
+      </div>
+      {detailContent}
+    </>
+  );
+}
+
 function OrdersPage() {
   const { user } = useAuth();
   const [orders, setOrders] = useState([]);
@@ -136,8 +356,11 @@ function OrdersPage() {
   );
   const selectedClientName =
     selectedOrder?.client?.name ?? selectedOrder?.clientName;
+  const clientDescription = selectedClientName
+    ? `Cliente: ${selectedClientName}. `
+    : "";
   const detailsDescription = selectedOrder
-    ? `${selectedClientName ? `Cliente: ${selectedClientName}. ` : ""}Fecha del pedido: ${selectedOrder.dateOrder?.slice(0, 10) || "—"}. Administra los productos y cantidades solicitados.`
+    ? `${clientDescription}Fecha del pedido: ${selectedOrder.dateOrder?.slice(0, 10) || "—"}. Administra los productos y cantidades solicitados.`
     : "";
 
   async function loadOrderDetails(order) {
@@ -403,45 +626,23 @@ function OrdersPage() {
           </button>
         </div>
 
-        {loadError ? (
-          <div className="feature-load-error" role="alert">
-            <p>No se pudieron cargar los pedidos: {loadError}</p>
-            <button
-              className="btn-secondary"
-              onClick={() => {
-                setLoading(true);
-                setLoadError(null);
-                fetchOrders();
-              }}
-              type="button"
-            >
-              Reintentar
-            </button>
-          </div>
-        ) : loading ? (
-          <p className="feature-loading" role="status">
-            Cargando pedidos...
-          </p>
-        ) : orders.length === 0 ? (
-          <EmptyState
-            title="Aún no hay pedidos"
-            description="Crea un pedido con su cliente, número y fecha. Luego se abrirá automáticamente para agregar sus productos."
-          />
-        ) : (
-          <>
-            <OrderFilters search={search} onSearchChange={setSearch} />
-            <OrderTable
-              deletingId={deletingId}
-              items={filteredOrders}
-              onDelete={(order) => {
-                setOrderToDelete(order);
-                setDeleteError(null);
-              }}
-              onEdit={openEditForm}
-              onViewDetails={loadOrderDetails}
-            />
-          </>
-        )}
+        <OrdersListState
+          deletingId={deletingId}
+          fetchOrders={fetchOrders}
+          filteredOrders={filteredOrders}
+          loadError={loadError}
+          loading={loading}
+          loadOrderDetails={loadOrderDetails}
+          openCreateForm={openCreateForm}
+          openEditForm={openEditForm}
+          orders={orders}
+          search={search}
+          setDeleteError={setDeleteError}
+          setLoading={setLoading}
+          setLoadError={setLoadError}
+          setOrderToDelete={setOrderToDelete}
+          setSearch={setSearch}
+        />
       </section>
 
       {selectedOrder && (
@@ -453,137 +654,29 @@ function OrdersPage() {
           title={`Detalle del pedido ${getOrderLabel(selectedOrder)}`}
         >
           <div className="order-details-content">
-            {detailFormOpen ? (
-              <>
-                <h3 className="order-details-form-title">
-                  {editingDetail
-                    ? "Modificar producto del pedido"
-                    : "Agregar producto al pedido"}
-                </h3>
-                <OrderDetailForm
-                  error={detailFormError}
-                  initialValues={editingDetail}
-                  key={
-                    editingDetail?.id ?? `new-order-detail-${selectedOrder.id}`
-                  }
-                  onCancel={() => {
-                    setDetailFormOpen(false);
-                    setEditingDetail(null);
-                    setDetailFormError(null);
-                  }}
-                  onSubmit={handleSaveDetail}
-                  products={products}
-                  submitting={savingDetail}
-                />
-              </>
-            ) : detailToDelete ? (
-              <div className="order-detail-delete-confirmation">
-                <p>
-                  ¿Seguro que deseas quitar{" "}
-                  <strong>
-                    {detailToDelete.product?.name ??
-                      productsById.get(String(detailToDelete.productId))
-                        ?.name ??
-                      "producto"}
-                  </strong>{" "}
-                  del pedido
-                  {detailToDelete.amount != null && (
-                    <>
-                      {" "}
-                      (cantidad: <strong>{detailToDelete.amount}</strong>)
-                    </>
-                  )}
-                  ?
-                </p>
-                {detailDeleteError && (
-                  <p className="form-error" role="alert">
-                    {detailDeleteError}
-                  </p>
-                )}
-                <div className="entity-form-actions">
-                  <button
-                    className="btn-secondary"
-                    disabled={deletingDetailId !== null}
-                    onClick={() => {
-                      setDetailToDelete(null);
-                      setDetailDeleteError(null);
-                    }}
-                    type="button"
-                  >
-                    Cancelar
-                  </button>
-                  <button
-                    className="btn-danger"
-                    disabled={deletingDetailId !== null}
-                    onClick={handleDeleteDetail}
-                    type="button"
-                  >
-                    {deletingDetailId !== null
-                      ? "Eliminando..."
-                      : "Quitar producto"}
-                  </button>
-                </div>
-              </div>
-            ) : (
-              <>
-                <div className="order-details-toolbar">
-                  <p>
-                    {details.length} producto{details.length === 1 ? "" : "s"}{" "}
-                    en el pedido
-                  </p>
-                  <button
-                    className="btn-primary"
-                    disabled={detailsLoading || products.length === 0}
-                    onClick={() => {
-                      setEditingDetail(null);
-                      setDetailFormError(null);
-                      setDetailFormOpen(true);
-                    }}
-                    type="button"
-                  >
-                    + Agregar producto
-                  </button>
-                </div>
-                {detailsError ? (
-                  <div className="feature-load-error" role="alert">
-                    <p>
-                      No se pudo cargar el detalle del pedido: {detailsError}
-                    </p>
-                    <button
-                      className="btn-secondary"
-                      onClick={() => loadOrderDetails(selectedOrder)}
-                      type="button"
-                    >
-                      Reintentar
-                    </button>
-                  </div>
-                ) : detailsLoading ? (
-                  <p className="feature-loading" role="status">
-                    Cargando productos del pedido...
-                  </p>
-                ) : products.length === 0 ? (
-                  <EmptyState
-                    title="No hay productos disponibles"
-                    description="Registra productos en el catálogo antes de agregarlos a un pedido."
-                  />
-                ) : (
-                  <OrderDetailTable
-                    deletingId={deletingDetailId}
-                    items={details}
-                    onDelete={(detail) => {
-                      setDetailToDelete(detail);
-                      setDetailDeleteError(null);
-                    }}
-                    onEdit={(detail) => {
-                      setEditingDetail(detail);
-                      setDetailFormError(null);
-                      setDetailFormOpen(true);
-                    }}
-                    productsById={productsById}
-                  />
-                )}
-              </>
-            )}
+            <OrdersDetailContent
+              detailFormOpen={detailFormOpen}
+              editingDetail={editingDetail}
+              detailFormError={detailFormError}
+              products={products}
+              savingDetail={savingDetail}
+              selectedOrder={selectedOrder}
+              setDetailFormOpen={setDetailFormOpen}
+              setEditingDetail={setEditingDetail}
+              setDetailFormError={setDetailFormError}
+              handleSaveDetail={handleSaveDetail}
+              detailToDelete={detailToDelete}
+              productsById={productsById}
+              detailDeleteError={detailDeleteError}
+              deletingDetailId={deletingDetailId}
+              setDetailToDelete={setDetailToDelete}
+              setDetailDeleteError={setDetailDeleteError}
+              handleDeleteDetail={handleDeleteDetail}
+              details={details}
+              detailsLoading={detailsLoading}
+              detailsError={detailsError}
+              loadOrderDetails={loadOrderDetails}
+            />
           </div>
         </Modal>
       )}

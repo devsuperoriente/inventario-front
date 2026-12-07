@@ -37,11 +37,11 @@ function LoginPage({ connectionError }) {
       <section className="login-card" aria-labelledby="login-title">
         <div className="login-brand">
           <span className="brand-mark" aria-hidden="true">
-            P
+            PG
           </span>
           <span>
             <strong>PanControl</strong>
-            <small>Inventario de planta</small>
+            <small>Planta gastronómica</small>
           </span>
         </div>
 

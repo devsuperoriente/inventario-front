@@ -150,6 +150,55 @@ function CategoriesPage() {
     }
   }
 
+  let categoriesContent;
+
+  if (loadError) {
+    categoriesContent = (
+      <div className="feature-load-error" role="alert">
+        <p>No se pudieron cargar las categorias: {loadError}</p>
+        <button
+          className="btn-secondary"
+          onClick={() => {
+            setLoading(true);
+            setLoadError(null);
+            void fetchCategories();
+          }}
+          type="button"
+        >
+          Reintentar
+        </button>
+      </div>
+    );
+  } else if (loading) {
+    categoriesContent = (
+      <output className="feature-loading">
+        Cargando categorias...
+      </output>
+    );
+  } else if (categories.length === 0) {
+    categoriesContent = (
+      <EmptyState
+        title="Aun no hay categorias configuradas"
+        description="Crea categorias como harinas, lacteos, levaduras o endulzantes."
+      />
+    );
+  } else {
+    categoriesContent = (
+      <>
+        <CategoryFilters search={search} onSearchChange={setSearch} />
+        <CategoryTable
+          deletingId={deletingId}
+          items={filteredCategories}
+          onDelete={(category) => {
+            setCategoryToDelete(category);
+            setDeleteError(null);
+          }}
+          onEdit={openEditForm}
+        />
+      </>
+    );
+  }
+
   return (
     <>
       <PageHeading
@@ -176,44 +225,7 @@ function CategoriesPage() {
           </button>
         </div>
 
-        {loadError ? (
-          <div className="feature-load-error" role="alert">
-            <p>No se pudieron cargar las categorias: {loadError}</p>
-            <button
-              className="btn-secondary"
-              onClick={() => {
-                setLoading(true);
-                setLoadError(null);
-                fetchCategories();
-              }}
-              type="button"
-            >
-              Reintentar
-            </button>
-          </div>
-        ) : loading ? (
-          <p className="feature-loading" role="status">
-            Cargando categorias...
-          </p>
-        ) : categories.length === 0 ? (
-          <EmptyState
-            title="Aun no hay categorias configuradas"
-            description="Crea categorias como harinas, lacteos, levaduras o endulzantes."
-          />
-        ) : (
-          <>
-            <CategoryFilters search={search} onSearchChange={setSearch} />
-            <CategoryTable
-              deletingId={deletingId}
-              items={filteredCategories}
-              onDelete={(category) => {
-                setCategoryToDelete(category);
-                setDeleteError(null);
-              }}
-              onEdit={openEditForm}
-            />
-          </>
-        )}
+        {categoriesContent}
       </section>
 
       {formOpen && (

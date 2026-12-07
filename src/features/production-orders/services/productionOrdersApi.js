@@ -39,3 +39,23 @@ export function createProductionOrder(orderData) {
     body: JSON.stringify(orderData),
   });
 }
+
+export function updateProductionOrder(id, orderData) {
+  return apiRequest(
+    `${productionOrdersEndpoint}/${encodeURIComponent(id)}`,
+    {
+      method: "PUT",
+      body: JSON.stringify(orderData),
+    },
+  );
+}
+
+export function finalizeProductionOrder(id, orderData) {
+  return apiRequest(
+    `${productionOrdersEndpoint}/${encodeURIComponent(id)}/productos-terminados`,
+    {
+      method: "PUT",
+      body: JSON.stringify(orderData),
+    },
+  );
+}

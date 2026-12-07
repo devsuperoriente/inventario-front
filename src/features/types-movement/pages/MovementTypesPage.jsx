@@ -199,9 +199,9 @@ function MovementTypesPage() {
         )}
 
         {!loadError && loading && (
-          <status className="feature-loading">
+          <div role="status" aria-live="polite" className="feature-loading">
             Cargando tipos de movimiento...
-          </status>
+          </div>
         )}
 
         {!loadError && !loading && movementTypes.length === 0 && (

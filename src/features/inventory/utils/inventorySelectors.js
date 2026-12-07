@@ -10,6 +10,13 @@ export function getMovementProduct(movement, batch) {
   return movement.product ?? batch?.product;
 }
 
+export function isFinishedProductMovement(movement) {
+  return (
+    (movement.productId != null && movement.productId !== "") ||
+    (movement.product?.id != null && movement.product.id !== "")
+  );
+}
+
 export function getMovementDate(movement) {
   return String(movement.date ?? "").slice(0, 10);
 }

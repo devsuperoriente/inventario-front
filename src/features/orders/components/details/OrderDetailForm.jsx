@@ -13,7 +13,7 @@ function OrderDetailForm({
   // (Ajusta 'product.type === "FINAL"' o la condición exacta que uses en tu base de datos)
   // Si tu producto guarda la categoría como un objeto (relación) o como un ID directo
   const finalProducts = products.filter(
-    (product) => product.categoryId === 2 || product.category?.id === 2,
+    (product) => product.categoryId === 3 || product.category?.id === 3,
   );
 
   const [productId, setProductId] = useState(
@@ -33,6 +33,15 @@ function OrderDetailForm({
     await onSubmit({ productId: product.id, amount: numericAmount });
   }
 
+  let submitLabel;
+  if (submitting) {
+    submitLabel = "Guardando...";
+  } else if (initialValues) {
+    submitLabel = "Guardar cambios";
+  } else {
+    submitLabel = "Agregar producto";
+  }
+
   return (
     <form className="entity-form order-detail-form" onSubmit={handleSubmit}>
       <div className="entity-form-grid order-detail-form-grid">
@@ -43,7 +52,9 @@ function OrderDetailForm({
           onValueChange={setProductId}
           options={finalProducts.map((product) => ({
             value: String(product.id),
-            label: `${product.name}${product.code ? ` · ${product.code}` : ""}`,
+            label: product.code
+              ? `${product.name} · ${product.code}`
+              : product.name,
             searchText: `${product.name} ${product.code ?? ""}`,
           }))}
           placeholder="Selecciona un producto final"
@@ -80,11 +91,7 @@ function OrderDetailForm({
           Cancelar
         </button>
         <button className="btn-primary" disabled={submitting} type="submit">
-          {submitting
-            ? "Guardando..."
-            : initialValues
-              ? "Guardar cambios"
-              : "Agregar producto"}
+          {submitLabel}
         </button>
       </div>
     </form>

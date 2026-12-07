@@ -6,9 +6,9 @@
 .batch-form-section {
   min-width: 0;
   padding: 16px;
-  border: 1px solid #e4ebe5;
+  border: 1px solid var(--color-border);
   border-radius: 12px;
-  background: #fbfcfb;
+  background: var(--color-surface-subtle);
 }
 
 .batch-form-section-heading {
@@ -33,19 +33,226 @@
   margin: 12px 0;
   padding: 9px 11px;
   border-radius: 8px;
-  background: #f0f5f1;
-  color: #536057;
+  background: var(--color-brand-50);
+  color: var(--color-brand-700);
   font-size: 11px;
   line-height: 1.45;
 }
 
 .batch-pricing-context.has-error {
-  background: #fff3f1;
-  color: #a33d35;
+  background: var(--color-danger-bg);
+  color: var(--color-danger);
 }
 
 .batch-form-grid {
   grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.batch-calculated-price {
+  color: var(--color-brand-700) !important;
+  background: var(--color-border-subtle) !important;
+  cursor: not-allowed;
+}
+
+.batch-price-groups {
+  display: grid;
+  gap: 16px;
+}
+
+.batch-price-group {
+  display: grid;
+  gap: 10px;
+}
+
+.batch-price-group + .batch-price-group {
+  padding-top: 14px;
+  border-top: 1px solid var(--color-border);
+}
+
+.batch-price-group-heading h4 {
+  margin: 0 0 4px;
+  color: var(--green-900);
+  font-size: 12px;
+}
+
+.batch-price-group-heading p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+.batch-creation-mode {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  min-width: 0;
+  margin: 18px 0 0;
+  padding: 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+}
+
+.batch-creation-mode legend {
+  padding: 0 5px;
+  color: var(--color-brand-700);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.batch-creation-mode-option {
+  display: flex;
+  min-width: 0;
+  align-items: flex-start;
+  gap: 9px;
+  padding: 11px;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  background: var(--color-surface);
+  cursor: pointer;
+}
+
+.batch-creation-mode-option.is-selected {
+  border-color: var(--color-brand-focus);
+  background: var(--color-brand-50);
+  box-shadow: 0 0 0 1px var(--color-brand-focus);
+}
+
+.batch-creation-mode-option input {
+  flex: 0 0 auto;
+  margin: 2px 0 0;
+  accent-color: var(--green-900);
+}
+
+.batch-creation-mode-option > span {
+  display: grid;
+  min-width: 0;
+  gap: 4px;
+}
+
+.batch-creation-mode-option strong {
+  color: var(--green-900);
+  font-size: 12px;
+}
+
+.batch-creation-mode-option small {
+  color: var(--muted);
+  font-size: 10px;
+  line-height: 1.4;
+}
+
+.batch-product-entries {
+  display: grid;
+  gap: 12px;
+}
+
+.modal-dialog.batch-modal {
+  width: min(100%, 700px);
+}
+
+.modal-dialog.batch-product-modal {
+  width: min(100%, 900px);
+}
+
+.batch-product-context {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 18px 24px 0;
+  padding: 11px 13px;
+  border-radius: 9px;
+  background: var(--color-brand-50);
+  color: var(--color-brand-700);
+  font-size: 12px;
+}
+
+.batch-product-context strong {
+  color: var(--green-900);
+}
+
+.batch-product-summary {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 14px;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  background: var(--color-surface);
+}
+
+.batch-product-summary > div:first-child {
+  display: grid;
+  min-width: 0;
+  gap: 4px;
+}
+
+.batch-product-summary strong {
+  color: var(--green-900);
+  font-size: 12px;
+}
+
+.batch-product-summary span,
+.batch-empty-products {
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+.batch-product-summary-actions {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 12px;
+}
+
+.batch-edit-product {
+  padding: 5px 8px;
+  border: 0;
+  border-radius: 6px;
+  color: var(--color-success);
+  background: var(--color-success-bg);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.batch-remove-product {
+  padding: 5px 8px;
+  border: 0;
+  border-radius: 6px;
+  color: var(--color-danger);
+  background: var(--color-danger-bg);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.batch-add-product {
+  margin-top: 12px;
+}
+
+@media (max-width: 600px) {
+  .batch-creation-mode {
+    grid-template-columns: 1fr;
+  }
+
+  .batch-product-context,
+  .batch-product-summary {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .batch-product-context {
+    margin-right: 16px;
+    margin-left: 16px;
+  }
+
+  .batch-product-summary-actions {
+    width: 100%;
+  }
 }
 
 .batch-observation-field {

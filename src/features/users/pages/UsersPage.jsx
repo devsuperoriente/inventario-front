@@ -13,6 +13,166 @@ import {
   updateRole,
 } from "../services/usersApi.js";
 
+function ConfigurationTabs({ activeTab, onTabChange }) {
+  const showingUsers = activeTab === "users";
+
+  function handleTabKeyDown(event) {
+    if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+    event.preventDefault();
+    const nextTab = showingUsers ? "roles" : "users";
+    onTabChange(nextTab);
+    document.getElementById(`${nextTab}-management-tab`)?.focus();
+  }
+
+  return (
+    <nav
+      aria-label="Administración de usuarios y roles"
+      className="configuration-tabs"
+      role="tablist"
+    >
+      <button
+        aria-controls="users-management-panel"
+        aria-selected={showingUsers}
+        className="configuration-tab"
+        id="users-management-tab"
+        onClick={() => onTabChange("users")}
+        onKeyDown={handleTabKeyDown}
+        role="tab"
+        tabIndex={showingUsers ? 0 : -1}
+        type="button"
+      >
+        Usuarios
+      </button>
+      <button
+        aria-controls="roles-management-panel"
+        aria-selected={!showingUsers}
+        className="configuration-tab"
+        id="roles-management-tab"
+        onClick={() => onTabChange("roles")}
+        onKeyDown={handleTabKeyDown}
+        role="tab"
+        tabIndex={!showingUsers ? 0 : -1}
+        type="button"
+      >
+        Roles y permisos
+      </button>
+    </nav>
+  );
+}
+
+function PanelHeading({
+  loadError,
+  loading,
+  onCreateRole,
+  onCreateUser,
+  roles,
+  showingUsers,
+  users,
+}) {
+  const title = showingUsers ? "Usuarios registrados" : "Roles registrados";
+  const userSuffix = users.length === 1 ? "" : "s";
+  const roleSuffix = roles.length === 1 ? "" : "es";
+  const count = showingUsers
+    ? `${users.length} usuario${userSuffix}`
+    : `${roles.length} rol${roleSuffix}`;
+
+  return (
+    <div className="panel-heading provider-panel-heading">
+      <div>
+        <h2>{title}</h2>
+        <p>{count}</p>
+      </div>
+      {showingUsers ? (
+        <button
+          className="btn-primary"
+          disabled={roles.length === 0 || loading || Boolean(loadError)}
+          onClick={onCreateUser}
+          type="button"
+        >
+          + Nuevo usuario
+        </button>
+      ) : (
+        <button
+          className="btn-primary"
+          disabled={loading || Boolean(loadError)}
+          onClick={onCreateRole}
+          type="button"
+        >
+          + Nuevo rol
+        </button>
+      )}
+    </div>
+  );
+}
+
+function PanelBody({
+  activeTab,
+  loadError,
+  loading,
+  onEditRole,
+  onRetry,
+  roles,
+  users,
+}) {
+  if (loadError) {
+    return (
+      <div className="feature-load-error" role="alert">
+        <p>No se pudieron cargar los usuarios o roles: {loadError}</p>
+        <button className="btn-secondary" onClick={onRetry} type="button">
+          Reintentar
+        </button>
+      </div>
+    );
+  }
+
+  if (loading) {
+    const resource = activeTab === "users" ? "usuarios" : "roles";
+    return (
+      <output aria-live="polite" className="feature-loading">
+        Cargando {resource}...
+      </output>
+    );
+  }
+
+  if (activeTab === "roles") {
+    return (
+      <div
+        aria-labelledby="roles-management-tab"
+        id="roles-management-panel"
+        role="tabpanel"
+      >
+        <RoleTable onEdit={onEditRole} roles={roles} />
+      </div>
+    );
+  }
+
+  if (roles.length === 0) {
+    return (
+      <div
+        aria-labelledby="users-management-tab"
+        id="users-management-panel"
+        role="tabpanel"
+      >
+        <div className="feature-load-error">
+          <p>
+            No hay roles disponibles. Crea un rol antes de registrar usuarios.
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div
+      aria-labelledby="users-management-tab"
+      id="users-management-panel"
+      role="tabpanel"
+    >
+      <UserTable roles={roles} users={users} />
+    </div>
+  );
+}
+
 function UsersPage() {
   const [users, setUsers] = useState([]);
   const [roles, setRoles] = useState([]);
@@ -46,26 +206,8 @@ function UsersPage() {
   }, []);
 
   useEffect(() => {
-    let isCurrent = true;
-
-    Promise.all([getUsers(), getRoles()])
-      .then(([usersData, rolesData]) => {
-        if (!isCurrent) return;
-        setUsers(usersData);
-        setRoles(rolesData);
-      })
-      .catch((error) => {
-        console.error("Error al cargar usuarios y roles:", error);
-        if (isCurrent) setLoadError(error.message);
-      })
-      .finally(() => {
-        if (isCurrent) setLoading(false);
-      });
-
-    return () => {
-      isCurrent = false;
-    };
-  }, []);
+    void fetchData();
+  }, [fetchData]);
 
   async function handleCreateUser(userData) {
     setSaving(true);
@@ -113,12 +255,10 @@ function UsersPage() {
       setEditingRole(null);
       setLoading(true);
       await fetchData();
-      setToast({
-        type: "success",
-        message: editingRole
-          ? "Rol actualizado correctamente."
-          : "Rol creado correctamente.",
-      });
+      const message = editingRole
+        ? "Rol actualizado correctamente."
+        : "Rol creado correctamente.";
+      setToast({ type: "success", message });
     } catch (error) {
       console.error("Error al guardar rol:", error);
       setFormError(error.message);
@@ -129,12 +269,15 @@ function UsersPage() {
 
   const showingUsers = activeTab === "users";
 
-  function handleTabKeyDown(event) {
-    if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
-    event.preventDefault();
-    const nextTab = showingUsers ? "roles" : "users";
-    setActiveTab(nextTab);
-    document.getElementById(`${nextTab}-management-tab`)?.focus();
+  function retryLoad() {
+    setLoading(true);
+    setLoadError(null);
+    void fetchData();
+  }
+
+  function openCreateUserForm() {
+    setFormError(null);
+    setFormOpen(true);
   }
 
   return (
@@ -146,116 +289,27 @@ function UsersPage() {
         description="Crea usuarios y asigna los roles disponibles en el sistema."
       />
 
-      <nav
-        aria-label="Administración de usuarios y roles"
-        className="configuration-tabs"
-        role="tablist"
-      >
-        <button
-          aria-controls="users-management-panel"
-          aria-selected={showingUsers}
-          className="configuration-tab"
-          id="users-management-tab"
-          onClick={() => setActiveTab("users")}
-          onKeyDown={handleTabKeyDown}
-          role="tab"
-          tabIndex={showingUsers ? 0 : -1}
-          type="button"
-        >
-          Usuarios
-        </button>
-        <button
-          aria-controls="roles-management-panel"
-          aria-selected={!showingUsers}
-          className="configuration-tab"
-          id="roles-management-tab"
-          onClick={() => setActiveTab("roles")}
-          onKeyDown={handleTabKeyDown}
-          role="tab"
-          tabIndex={!showingUsers ? 0 : -1}
-          type="button"
-        >
-          Roles y permisos
-        </button>
-      </nav>
+      <ConfigurationTabs activeTab={activeTab} onTabChange={setActiveTab} />
 
       <section className="panel provider-panel">
-        <div className="panel-heading provider-panel-heading">
-          <div>
-            <h2>
-              {showingUsers ? "Usuarios registrados" : "Roles registrados"}
-            </h2>
-            <p>
-              {showingUsers
-                ? `${users.length} usuario${users.length === 1 ? "" : "s"}`
-                : `${roles.length} rol${roles.length === 1 ? "" : "es"}`}
-            </p>
-          </div>
-          {showingUsers ? (
-            <button
-              className="btn-primary"
-              disabled={roles.length === 0 || loading || Boolean(loadError)}
-              onClick={() => {
-                setFormError(null);
-                setFormOpen(true);
-              }}
-              type="button"
-            >
-              + Nuevo usuario
-            </button>
-          ) : (
-            <button
-              className="btn-primary"
-              disabled={loading || Boolean(loadError)}
-              onClick={openCreateRoleForm}
-              type="button"
-            >
-              + Nuevo rol
-            </button>
-          )}
-        </div>
-
-        {loadError ? (
-          <div className="feature-load-error" role="alert">
-            <p>No se pudieron cargar los usuarios o roles: {loadError}</p>
-            <button
-              className="btn-secondary"
-              onClick={() => {
-                setLoading(true);
-                setLoadError(null);
-                void fetchData();
-              }}
-              type="button"
-            >
-              Reintentar
-            </button>
-          </div>
-        ) : loading ? (
-          <output aria-live="polite" className="feature-loading">
-            Cargando {showingUsers ? "usuarios" : "roles"}...
-          </output>
-        ) : (
-          <div
-            aria-labelledby={`${activeTab}-management-tab`}
-            id={`${activeTab}-management-panel`}
-            role="tabpanel"
-          >
-            {showingUsers ? (
-              roles.length === 0 ? (
-                <div className="feature-load-error" role="status">
-                  <p>
-                    No hay roles disponibles. Crea un rol antes de registrar
-                    usuarios.
-                  </p>
-                </div>
-              ) : (
-                <UserTable roles={roles} users={users} />
-              )
-            ) : (
-              <RoleTable onEdit={openEditRoleForm} roles={roles} />
-            )}
-          </div>
-        )}
+        <PanelHeading
+          loadError={loadError}
+          loading={loading}
+          onCreateRole={openCreateRoleForm}
+          onCreateUser={openCreateUserForm}
+          roles={roles}
+          showingUsers={showingUsers}
+          users={users}
+        />
+        <PanelBody
+          activeTab={activeTab}
+          loadError={loadError}
+          loading={loading}
+          onEditRole={openEditRoleForm}
+          onRetry={retryLoad}
+          roles={roles}
+          users={users}
+        />
       </section>
 
       {formOpen && (

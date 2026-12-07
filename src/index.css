@@ -19,6 +19,7 @@
 @import "./features/types-movement/styles.css";
 @import "./features/configuration/styles.css";
 @import "./features/users/styles.css";
+@import "./features/finished-batches/styles.css";
 @import "./styles/table-controls.css";
 @import "./styles/auth.css";
 @import "./styles/responsive.css";

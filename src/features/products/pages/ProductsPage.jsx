@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useAuth } from "../../../auth/useAuth.js";
 import EmptyState from "../../../components/feedback/EmptyState.jsx";
 import Toast from "../../../components/feedback/Toast.jsx";
 import PageHeading from "../../../components/ui/PageHeading.jsx";
@@ -16,7 +17,7 @@ import {
   updateProduct,
 } from "../services/productsApi.js";
 
-const PRODUCTS_PAGE_SIZE = 50;
+const PRODUCTS_PAGE_SIZE = 10;
 
 function loadProductsData(page, search, category) {
   return getProducts({
@@ -28,6 +29,13 @@ function loadProductsData(page, search, category) {
 }
 
 function ProductsPage() {
+  const { hasPermission } = useAuth();
+  const canRead = hasPermission("productos:read");
+  const canCreate = hasPermission("productos:create");
+  const canUpdate = hasPermission("productos:update");
+  const canDelete = hasPermission("productos:delete");
+  const canLoadReferences = canRead || canCreate || canUpdate;
+
   const [products, setProducts] = useState([]);
   const [productsMeta, setProductsMeta] = useState({
     total: 0,
@@ -37,6 +45,8 @@ function ProductsPage() {
   const [categories, setCategories] = useState([]);
   const [measurementUnits, setMeasurementUnits] = useState([]);
   const [loadedProductsQuery, setLoadedProductsQuery] = useState("");
+  const [loadedProductsFilters, setLoadedProductsFilters] = useState(null);
+  const [loadedProductsPage, setLoadedProductsPage] = useState(1);
   const [referenceDataLoadedVersion, setReferenceDataLoadedVersion] =
     useState(-1);
   const [productLoadError, setProductLoadError] = useState(null);
@@ -57,9 +67,20 @@ function ProductsPage() {
   const [activeView, setActiveView] = useState("products");
 
   const dismissToast = useCallback(() => setToast(null), []);
+  const productsFiltersKey = JSON.stringify([
+    debouncedSearch,
+    activeCategoryId,
+    refreshVersion,
+  ]);
   const productsQueryKey = `${page}|${debouncedSearch}|${activeCategoryId}|${refreshVersion}`;
-  const loading = loadedProductsQuery !== productsQueryKey;
-  const referenceDataLoading = referenceDataLoadedVersion !== refreshVersion;
+  const loading = canRead && loadedProductsQuery !== productsQueryKey;
+  const isLoadingNextPage =
+    loading &&
+    products.length > 0 &&
+    loadedProductsFilters === productsFiltersKey &&
+    loadedProductsPage !== page;
+  const referenceDataLoading =
+    canLoadReferences && referenceDataLoadedVersion !== refreshVersion;
   const loadError = productLoadError ?? referenceLoadError;
 
   useEffect(() => {
@@ -71,6 +92,8 @@ function ProductsPage() {
   }, [search]);
 
   useEffect(() => {
+    if (!canLoadReferences) return undefined;
+
     let isCurrent = true;
 
     Promise.all([getCategories(), getMeasurementUnits()])
@@ -91,9 +114,11 @@ function ProductsPage() {
     return () => {
       isCurrent = false;
     };
-  }, [refreshVersion]);
+  }, [canLoadReferences, refreshVersion]);
 
   useEffect(() => {
+    if (!canRead) return undefined;
+
     let isCurrent = true;
 
     loadProductsData(page, debouncedSearch, activeCategoryId)
@@ -106,6 +131,8 @@ function ProductsPage() {
         if (!isCurrent) return;
         setProducts(productsResponse.items);
         setProductsMeta(productsResponse.meta);
+        setLoadedProductsFilters(productsFiltersKey);
+        setLoadedProductsPage(page);
         setProductLoadError(null);
         if (
           productsResponse.meta.lastPage > 0 &&
@@ -127,8 +154,10 @@ function ProductsPage() {
     };
   }, [
     activeCategoryId,
+    canRead,
     debouncedSearch,
     page,
+    productsFiltersKey,
     productsQueryKey,
     refreshVersion,
   ]);
@@ -239,11 +268,16 @@ function ProductsPage() {
     activeCategoryId === "all" ? "" : activeCategoryId;
 
   function renderProductPanelContent() {
-    if (
-      referenceDataLoading &&
-      categories.length === 0 &&
-      measurementUnits.length === 0
-    ) {
+    const referenceDataEmpty =
+      categories.length === 0 && measurementUnits.length === 0;
+
+    if (!canRead && !canCreate && !canUpdate) {
+      return (
+        <p role="status">No tienes permiso para consultar productos.</p>
+      );
+    }
+
+    if (referenceDataLoading && referenceDataEmpty) {
       return (
         <output aria-live="polite" className="feature-loading">
           Cargando productos...
@@ -269,48 +303,46 @@ function ProductsPage() {
       );
     }
 
-    return (
-      <>
-        <ProductFilters
-          search={search}
-          onSearchChange={(value) => {
-            setPage(1);
-            setSearch(value);
-          }}
-        />
-        {categories.length > 0 && (
-          <nav
-            aria-label="Filtrar productos por categoria"
-            className="product-category-tabs"
+    function renderCategoryTabs() {
+      if (categories.length === 0) return null;
+
+      return (
+        <nav
+          aria-label="Filtrar productos por categoria"
+          className="product-category-tabs"
+        >
+          <button
+            aria-pressed={activeCategoryId === "all"}
+            className={`product-category-tab${activeCategoryId === "all" ? " is-active" : ""}`}
+            onClick={() => {
+              setPage(1);
+              setActiveCategoryId("all");
+            }}
+            type="button"
           >
+            <span>Todas</span>
+          </button>
+          {categories.map((category) => (
             <button
-              aria-pressed={activeCategoryId === "all"}
-              className={`product-category-tab${activeCategoryId === "all" ? " is-active" : ""}`}
+              aria-pressed={activeCategoryId === String(category.id)}
+              className={`product-category-tab${activeCategoryId === String(category.id) ? " is-active" : ""}`}
+              key={category.id}
               onClick={() => {
                 setPage(1);
-                setActiveCategoryId("all");
+                setActiveCategoryId(String(category.id));
               }}
               type="button"
             >
-              <span>Todas</span>
+              <span>{category.name}</span>
             </button>
-            {categories.map((category) => (
-              <button
-                aria-pressed={activeCategoryId === String(category.id)}
-                className={`product-category-tab${activeCategoryId === String(category.id) ? " is-active" : ""}`}
-                key={category.id}
-                onClick={() => {
-                  setPage(1);
-                  setActiveCategoryId(String(category.id));
-                }}
-                type="button"
-              >
-                <span>{category.name}</span>
-              </button>
-            ))}
-          </nav>
-        )}
-        {loadError ? (
+          ))}
+        </nav>
+      );
+    }
+
+    function renderProductDataState() {
+      if (loadError) {
+        return (
           <div className="feature-load-error" role="alert">
             <p>
               No se pudieron cargar los productos, categorias o unidades:{" "}
@@ -328,69 +360,116 @@ function ProductsPage() {
               Reintentar
             </button>
           </div>
-        ) : loading || referenceDataLoading ? (
+        );
+      }
+
+      if ((loading && !isLoadingNextPage) || referenceDataLoading) {
+        return (
           <output aria-live="polite" className="feature-loading">
             Cargando productos...
           </output>
-        ) : products.length === 0 ? (
+        );
+      }
+
+      if (!canRead) {
+        return (
+          <p role="status">No tienes permiso para consultar productos.</p>
+        );
+      }
+
+      if (products.length === 0) {
+        const hasActiveFilter =
+          debouncedSearch || activeCategoryId !== "all";
+
+        return (
           <EmptyState
             title={
-              debouncedSearch || activeCategoryId !== "all"
+              hasActiveFilter
                 ? "No se encontraron productos"
                 : "Aun no hay productos"
             }
             description={
-              debouncedSearch || activeCategoryId !== "all"
+              hasActiveFilter
                 ? "Prueba con otros términos o selecciona otra categoría."
                 : "Crea un producto y asignalo a una categoria y unidad de medida."
             }
           />
-        ) : (
-          <ProductTable
-            categoriesById={categoriesById}
-            deletingId={deletingId}
-            items={filteredProducts}
-            onDelete={(product) => {
-              setProductToDelete(product);
-              setDeleteError(null);
-            }}
-            onEdit={openEditForm}
-            unitsById={unitsById}
-          />
-        )}
-        {!loadError && productsMeta.lastPage > 1 && (
-          <nav
-            aria-label="Paginación de productos"
-            className="products-pagination"
-          >
-            <span>
-              Mostrando {(page - 1) * PRODUCTS_PAGE_SIZE + 1}-
-              {Math.min(page * PRODUCTS_PAGE_SIZE, productsMeta.total)} de{" "}
-              {productsMeta.total}
+        );
+      }
+
+      return (
+        <ProductTable
+          categoriesById={categoriesById}
+          canDelete={canDelete}
+          canUpdate={canUpdate}
+          deletingId={deletingId}
+          items={filteredProducts}
+          onDelete={(product) => {
+            setProductToDelete(product);
+            setDeleteError(null);
+          }}
+          onEdit={openEditForm}
+          unitsById={unitsById}
+        />
+      );
+    }
+
+    function renderPagination() {
+      if (loadError || productsMeta.lastPage <= 1) return null;
+
+      return (
+        <nav
+          aria-label="Paginación de productos"
+          className="products-pagination"
+          aria-busy={isLoadingNextPage}
+        >
+          <span>
+            Mostrando {(loadedProductsPage - 1) * PRODUCTS_PAGE_SIZE + 1}-
+            {Math.min(
+              loadedProductsPage * PRODUCTS_PAGE_SIZE,
+              productsMeta.total,
+            )}{" "}
+            de {productsMeta.total}
+          </span>
+          <div>
+            <button
+              className="btn-secondary"
+              disabled={page <= 1 || loading}
+              onClick={() => setPage((currentPage) => currentPage - 1)}
+              type="button"
+            >
+              Anterior
+            </button>
+            <span aria-live="polite">
+              {isLoadingNextPage
+                ? `Cargando página ${page} de ${productsMeta.lastPage}...`
+                : `Página ${loadedProductsPage} de ${productsMeta.lastPage}`}
             </span>
-            <div>
-              <button
-                className="btn-secondary"
-                disabled={page <= 1 || loading}
-                onClick={() => setPage((currentPage) => currentPage - 1)}
-                type="button"
-              >
-                Anterior
-              </button>
-              <span>
-                Página {page} de {productsMeta.lastPage}
-              </span>
-              <button
-                className="btn-secondary"
-                disabled={page >= productsMeta.lastPage || loading}
-                onClick={() => setPage((currentPage) => currentPage + 1)}
-                type="button"
-              >
-                Siguiente
-              </button>
-            </div>
-          </nav>
-        )}
+            <button
+              className="btn-secondary"
+              disabled={page >= productsMeta.lastPage || loading}
+              onClick={() => setPage((currentPage) => currentPage + 1)}
+              type="button"
+            >
+              Siguiente
+            </button>
+          </div>
+        </nav>
+      );
+    }
+
+    return (
+      <>
+        <ProductFilters
+          search={search}
+          onSearchChange={(value) => {
+            setPage(1);
+            setSearch(value);
+          }}
+        />
+        {renderCategoryTabs()}
+        {renderProductDataState()}
+        {renderPagination()}
       </>
     );
   }
@@ -413,36 +492,46 @@ function ProductsPage() {
         >
           Productos registrados
         </button>
-        <button
-          aria-pressed={activeView === "siesa"}
-          className={`products-view-tab${activeView === "siesa" ? " is-active" : ""}`}
-          onClick={() => setActiveView("siesa")}
-          type="button"
-        >
-          Importar desde Siesa
-        </button>
+        {canCreate && (
+          <button
+            aria-pressed={activeView === "siesa"}
+            className={`products-view-tab${activeView === "siesa" ? " is-active" : ""}`}
+            onClick={() => setActiveView("siesa")}
+            type="button"
+          >
+            Importar desde Siesa
+          </button>
+        )}
       </nav>
 
-      {activeView === "siesa" ? (
-        <SiesaImportPanel onNotify={setToast} />
+      {activeView === "siesa" && canCreate ? (
+        <SiesaImportPanel
+          onImportSuccess={() =>
+            setRefreshVersion((currentVersion) => currentVersion + 1)
+          }
+          onNotify={setToast}
+        />
       ) : (
-        <section className="panel provider-panel">
+        <section aria-busy={isLoadingNextPage} className="panel provider-panel">
           <div className="panel-heading provider-panel-heading">
             <div>
               <h2>Productos registrados</h2>
               <p>
-                {productsMeta.total} resultado
-                {productsMeta.total === 1 ? "" : "s"}
+                {canRead
+                  ? `${productsMeta.total} resultado${productsMeta.total === 1 ? "" : "s"}`
+                  : "Consulta no disponible"}
               </p>
             </div>
-            <button
-              className="btn-primary"
-              disabled={!referenceDataReady}
-              onClick={openCreateForm}
-              type="button"
-            >
-              + Nuevo producto
-            </button>
+            {canCreate && (
+              <button
+                className="btn-primary"
+                disabled={!referenceDataReady}
+                onClick={openCreateForm}
+                type="button"
+              >
+                + Nuevo producto
+              </button>
+            )}
           </div>
 
           {renderProductPanelContent()}

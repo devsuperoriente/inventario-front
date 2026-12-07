@@ -172,6 +172,73 @@ function RecipesPage() {
     setStartWithAddForm(false);
   }
 
+  let recipesContent;
+  if (loadError) {
+    recipesContent = (
+      <div className="feature-load-error" role="alert">
+        <p>No se pudieron cargar recetas o productos: {loadError}</p>
+        <button
+          className="btn-secondary"
+          onClick={() => {
+            setLoading(true);
+            setLoadError("");
+            void fetchData();
+          }}
+          type="button"
+        >
+          Reintentar
+        </button>
+      </div>
+    );
+  } else if (loading) {
+    recipesContent = (
+      <output className="feature-loading">
+        Cargando recetas...
+      </output>
+    );
+  } else if (recipes.length === 0) {
+    recipesContent = (
+      <EmptyState
+        title="Aún no hay recetas"
+        description="Crea una receta con nombre y versión; después podrás añadir sus productos."
+      />
+    );
+  } else {
+    recipesContent = (
+      <>
+        <div className="inventory-filters">
+          <label className="search-field">
+            <span className="sr-only">Buscar receta</span>
+            <span aria-hidden="true">Buscar</span>
+            <input
+              onChange={(event) => setSearch(event.target.value)}
+              placeholder="Nombre, código o versión"
+              type="search"
+              value={search}
+            />
+          </label>
+        </div>
+        <RecipeTable
+          deletingId={deletingId}
+          items={filteredRecipes}
+          onDelete={(recipe) => {
+            setRecipeToDelete(recipe);
+            setDeleteError("");
+          }}
+          onEdit={(recipe) => {
+            setEditingRecipe(recipe);
+            setFormError("");
+            setFormOpen(true);
+          }}
+          onViewDetails={(recipe) => {
+            setStartWithAddForm(false);
+            setSelectedRecipe(recipe);
+          }}
+        />
+      </>
+    );
+  }
+
   return (
     <>
       <PageHeading
@@ -202,63 +269,7 @@ function RecipesPage() {
           </button>
         </div>
 
-        {loadError ? (
-          <div className="feature-load-error" role="alert">
-            <p>No se pudieron cargar recetas o productos: {loadError}</p>
-            <button
-              className="btn-secondary"
-              onClick={() => {
-                setLoading(true);
-                setLoadError("");
-                fetchData();
-              }}
-              type="button"
-            >
-              Reintentar
-            </button>
-          </div>
-        ) : loading ? (
-          <p className="feature-loading" role="status">
-            Cargando recetas...
-          </p>
-        ) : recipes.length === 0 ? (
-          <EmptyState
-            title="Aún no hay recetas"
-            description="Crea una receta con nombre y versión; después podrás añadir sus productos."
-          />
-        ) : (
-          <>
-            <div className="inventory-filters">
-              <label className="search-field">
-                <span className="sr-only">Buscar receta</span>
-                <span aria-hidden="true">Buscar</span>
-                <input
-                  onChange={(event) => setSearch(event.target.value)}
-                  placeholder="Nombre, código o versión"
-                  type="search"
-                  value={search}
-                />
-              </label>
-            </div>
-            <RecipeTable
-              deletingId={deletingId}
-              items={filteredRecipes}
-              onDelete={(recipe) => {
-                setRecipeToDelete(recipe);
-                setDeleteError("");
-              }}
-              onEdit={(recipe) => {
-                setEditingRecipe(recipe);
-                setFormError("");
-                setFormOpen(true);
-              }}
-              onViewDetails={(recipe) => {
-                setStartWithAddForm(false);
-                setSelectedRecipe(recipe);
-              }}
-            />
-          </>
-        )}
+        {recipesContent}
       </section>
 
       {formOpen && (

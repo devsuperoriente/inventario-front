@@ -68,19 +68,14 @@ function Modal({
   }, []);
 
   return createPortal(
-    <div
-      className="modal-backdrop"
-      onMouseDown={(event) => {
-        if (event.target === event.currentTarget && !closeDisabled) onClose();
-      }}
-    >
-      <section
+    <div className="modal-backdrop">
+      <dialog
         aria-describedby={description ? "modal-description" : undefined}
         aria-labelledby="modal-title"
         aria-modal="true"
         className={`modal-dialog ${className}`.trim()}
+        open
         ref={dialogRef}
-        role="dialog"
         tabIndex={-1}
       >
         <header className="modal-header">
@@ -99,7 +94,7 @@ function Modal({
           </button>
         </header>
         {children}
-      </section>
+      </dialog>
     </div>,
     document.body,
   );

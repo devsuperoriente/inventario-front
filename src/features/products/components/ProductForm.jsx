@@ -147,11 +147,17 @@ function ProductForm({
                 unitsMeasurementId: value,
               }))
             }
-            options={measurementUnits.map((unit) => ({
-              value: String(unit.id),
-              label: `${unit.name}${unit.abbreviation ? ` (${unit.abbreviation})` : ""}`,
-              searchText: `${unit.name} ${unit.abbreviation ?? ""}`,
-            }))}
+            options={measurementUnits.map((unit) => {
+              const abbreviation = unit.abbreviation
+                ? " (" + unit.abbreviation + ")"
+                : "";
+
+              return {
+                value: String(unit.id),
+                label: unit.name + abbreviation,
+                searchText: unit.name + " " + (unit.abbreviation ?? ""),
+              };
+            })}
             placeholder="Selecciona una unidad"
             required
             value={formData.unitsMeasurementId}

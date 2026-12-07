@@ -5,6 +5,7 @@ import Toast from "../../../components/feedback/Toast.jsx";
 import PageHeading from "../../../components/ui/PageHeading.jsx";
 import { getOrderDetails } from "../../orders/services/orderDetailsApi.js";
 import { getAllProducts } from "../../products/services/productsApi.js";
+import { getRecipes } from "../../recipes/services/recipesApi.js";
 import { getOrderStates } from "../../states/services/orderStatesApi.js";
 import ConsolidatedProductsTable from "../components/ConsolidatedProductsTable.jsx";
 import ProductionOrderForm from "../components/ProductionOrderForm.jsx";
@@ -28,11 +29,210 @@ function getLocalDate() {
   return localDate.toISOString().slice(0, 10);
 }
 
+async function requestRecipes() {
+  const recipes = await getRecipes();
+  if (!Array.isArray(recipes)) {
+    throw new TypeError("El endpoint de recetas debe responder con una lista.");
+  }
+  return recipes;
+}
+
+function ProductionOrdersTabs({
+  activeSection,
+  filteredDate,
+  onSectionChange,
+  pendingItems,
+  productionOrders,
+}) {
+  const showPlanningCount = pendingItems.length > 0 && filteredDate;
+
+  return (
+    <nav
+      aria-label="Secciones de órdenes de producción"
+      className="production-orders-tabs"
+    >
+      <button
+        aria-pressed={activeSection === "history"}
+        className={`production-orders-tab${activeSection === "history" ? " is-active" : ""}`}
+        id="production-orders-history-tab"
+        onClick={() => onSectionChange("history")}
+        type="button"
+      >
+        Historial{" "}
+        <span className="production-orders-tab-count">
+          {productionOrders.length}
+        </span>
+      </button>
+      <button
+        aria-pressed={activeSection === "planning"}
+        className={`production-orders-tab${activeSection === "planning" ? " is-active" : ""}`}
+        id="production-orders-planning-tab"
+        onClick={() => onSectionChange("planning")}
+        type="button"
+      >
+        Crear órdenes
+        {showPlanningCount && (
+          <span className="production-orders-tab-count">
+            {pendingItems.length}
+          </span>
+        )}
+      </button>
+    </nav>
+  );
+}
+
+function ProductionPlanningSection({
+  date,
+  createdProductIds,
+  creating,
+  createError,
+  filterError,
+  filteredDate,
+  filtering,
+  invalidQuantities,
+  items,
+  loadReferences,
+  loadRecipes,
+  observation,
+  onCreate,
+  onDateChange,
+  onFilter,
+  onObservationChange,
+  onQuantityChange,
+  onStateChange,
+  pendingItems,
+  recipes,
+  recipesError,
+  recipesLoading,
+  referencesError,
+  referencesLoading,
+  stateId,
+  states,
+}) {
+  if (referencesError) {
+    return (
+      <section
+        aria-label="Crear órdenes de producción"
+        className="production-orders-planning"
+        id="production-orders-planning"
+      >
+        <div className="feature-load-error" role="alert">
+          <p>No se pudieron cargar productos y estados: {referencesError}</p>
+          <button
+            className="btn-secondary"
+            onClick={loadReferences}
+            type="button"
+          >
+            Reintentar
+          </button>
+        </div>
+      </section>
+    );
+  }
+
+  if (referencesLoading) {
+    return (
+      <section
+        aria-label="Crear órdenes de producción"
+        className="production-orders-planning"
+        id="production-orders-planning"
+      >
+        <output className="feature-loading">
+          Cargando productos y estados...
+        </output>
+      </section>
+    );
+  }
+
+  const showConsolidated = filteredDate && !filtering && !filterError;
+
+  return (
+    <section
+      aria-label="Crear órdenes de producción"
+      className="production-orders-planning"
+      id="production-orders-planning"
+    >
+      <ProductionOrdersFilters
+        date={date}
+        disabled={creating}
+        error={filterError}
+        loading={filtering}
+        onDateChange={onDateChange}
+        onSubmit={onFilter}
+      />
+
+      {showConsolidated && (
+        <section className="panel provider-panel production-orders-panel">
+          <div className="panel-heading provider-panel-heading">
+            <div>
+              <h2>Consolidado del {filteredDate}</h2>
+              <p>
+                {pendingItems.length} de {items.length} producto
+                {items.length === 1 ? "" : "s"} pendiente
+                {items.length === 1 ? "" : "s"} por programar
+              </p>
+            </div>
+          </div>
+          {items.length === 0 ? (
+            <EmptyState
+              title="No hay productos para producir"
+              description="No se encontraron detalles de pedidos para la fecha seleccionada."
+            />
+          ) : (
+            <>
+              {recipesError && (
+                <div className="feature-load-error" role="alert">
+                  <p>
+                    No se pudieron consultar las recetas: {recipesError}. El
+                    baseBatch no estará disponible.
+                  </p>
+                  <button
+                    className="btn-secondary"
+                    disabled={recipesLoading}
+                    onClick={loadRecipes}
+                    type="button"
+                  >
+                    {recipesLoading ? "Consultando..." : "Reintentar"}
+                  </button>
+                </div>
+              )}
+              <ConsolidatedProductsTable
+                createdProductIds={createdProductIds}
+                creating={creating}
+                items={items}
+                onQuantityChange={onQuantityChange}
+                recipes={recipes}
+                recipesLoading={recipesLoading}
+              />
+              <ProductionOrderForm
+                createError={createError}
+                creating={creating}
+                dateChanged={date !== filteredDate}
+                invalidQuantities={invalidQuantities}
+                observation={observation}
+                onCreate={onCreate}
+                onObservationChange={onObservationChange}
+                onStateChange={onStateChange}
+                pendingCount={pendingItems.length}
+                stateId={stateId}
+                states={states}
+              />
+            </>
+          )}
+        </section>
+      )}
+    </section>
+  );
+}
+
 function ProductionOrdersPage() {
   const { canConsumeProductionOrders } = useAuth();
   const [date, setDate] = useState(getLocalDate);
   const [filteredDate, setFilteredDate] = useState("");
   const [products, setProducts] = useState([]);
+  const [recipes, setRecipes] = useState([]);
+  const [recipesLoading, setRecipesLoading] = useState(true);
+  const [recipesError, setRecipesError] = useState("");
   const [states, setStates] = useState([]);
   const [stateId, setStateId] = useState("");
   const [observation, setObservation] = useState("");
@@ -65,10 +265,7 @@ function ProductionOrdersPage() {
       setStates(stateList);
       setStateId((current) => current || String(stateList[0]?.id ?? ""));
     } catch (error) {
-      console.error(
-        "Error al cargar productos y estados de producción:",
-        error,
-      );
+      console.error("Error al cargar productos y estados de producción:", error);
       setReferencesError(error.message);
     } finally {
       setReferencesLoading(false);
@@ -81,9 +278,7 @@ function ProductionOrdersPage() {
     try {
       const orders = await getProductionOrders();
       if (!Array.isArray(orders)) {
-        throw new Error(
-          "El endpoint de órdenes de producción debe responder con una lista.",
-        );
+        throw new TypeError("El endpoint de órdenes de producción debe responder con una lista.");
       }
       setProductionOrders(orders);
       return true;
@@ -93,6 +288,19 @@ function ProductionOrdersPage() {
       return false;
     } finally {
       setProductionOrdersLoading(false);
+    }
+  }
+
+  async function loadRecipes() {
+    setRecipesLoading(true);
+    setRecipesError("");
+    try {
+      setRecipes(await requestRecipes());
+    } catch (error) {
+      console.error("Error al consultar recetas para producción:", error);
+      setRecipesError(error.message);
+    } finally {
+      setRecipesLoading(false);
     }
   }
 
@@ -117,10 +325,7 @@ function ProductionOrdersPage() {
         setStateId((current) => current || String(stateList[0]?.id ?? ""));
       })
       .catch((error) => {
-        console.error(
-          "Error al cargar productos y estados de producción:",
-          error,
-        );
+        console.error("Error al cargar productos y estados de producción:", error);
         if (isCurrent) setReferencesError(error.message);
       })
       .finally(() => {
@@ -130,9 +335,7 @@ function ProductionOrdersPage() {
     getProductionOrders()
       .then((orders) => {
         if (!Array.isArray(orders)) {
-          throw new Error(
-            "El endpoint de órdenes de producción debe responder con una lista.",
-          );
+          throw new TypeError("El endpoint de órdenes de producción debe responder con una lista.");
         }
         if (isCurrent) setProductionOrders(orders);
       })
@@ -142,6 +345,18 @@ function ProductionOrdersPage() {
       })
       .finally(() => {
         if (isCurrent) setProductionOrdersLoading(false);
+      });
+
+    requestRecipes()
+      .then((recipeList) => {
+        if (isCurrent) setRecipes(recipeList);
+      })
+      .catch((error) => {
+        console.error("Error al consultar recetas para producción:", error);
+        if (isCurrent) setRecipesError(error.message);
+      })
+      .finally(() => {
+        if (isCurrent) setRecipesLoading(false);
       });
 
     return () => {
@@ -161,11 +376,12 @@ function ProductionOrdersPage() {
     });
     return ids;
   }, [filteredDate, locallyCreatedProductKeys, productionOrders]);
+
   const pendingItems = useMemo(
-    () =>
-      items.filter((item) => !createdProductIds.has(String(item.productId))),
+    () => items.filter((item) => !createdProductIds.has(String(item.productId))),
     [createdProductIds, items],
   );
+
   const invalidQuantities = pendingItems.some(
     (item) =>
       !Number.isFinite(Number(item.quantity)) ||
@@ -192,9 +408,7 @@ function ProductionOrdersPage() {
     try {
       const orders = await getOrdersByDate(date);
       if (!Array.isArray(orders)) {
-        throw new Error(
-          "El endpoint de pedidos por fecha debe responder con una lista.",
-        );
+        throw new TypeError("El endpoint de pedidos por fecha debe responder con una lista.");
       }
       const details = orders.length > 0 ? await getOrderDetails() : [];
       setItems(consolidateOrderDetails(orders, details, products));
@@ -210,14 +424,9 @@ function ProductionOrdersPage() {
   }
 
   async function handleCreateProductionOrders() {
-    if (
-      !filteredDate ||
-      date !== filteredDate ||
-      pendingItems.length === 0 ||
-      invalidQuantities ||
-      !stateId
-    )
+    if (!filteredDate || date !== filteredDate || pendingItems.length === 0 || invalidQuantities || !stateId) {
       return;
+    }
 
     setCreating(true);
     setCreateError("");
@@ -225,8 +434,7 @@ function ProductionOrdersPage() {
     let completed = 0;
 
     try {
-      for (const item of pendingItems) {
-        // Tomamos el valor de quantity o quantitySheduled de forma segura
+      const results = await Promise.allSettled(pendingItems.map(async (item) => {
         const rawQuantity = item.quantity ?? item.quantitySheduled;
         const scheduledValue = Number(rawQuantity);
 
@@ -234,18 +442,20 @@ function ProductionOrdersPage() {
           productId: Number(item.productId),
           stateId: Number(stateId),
           date: new Date(`${filteredDate}T00:00:00`).toISOString(),
-          quantitySheduled: Number.isFinite(scheduledValue)
-            ? scheduledValue
-            : 0,
+          quantitySheduled: Number.isFinite(scheduledValue) ? scheduledValue : 0,
           observation: observation.trim() || null,
         });
-        completed += 1;
-        setLocallyCreatedProductKeys((current) => {
-          const next = new Set(current);
-          next.add(`${filteredDate}:${item.productId}`);
-          return next;
-        });
+        return `${filteredDate}:${item.productId}`;
+      }));
+      const successfulKeys = results
+        .filter((result) => result.status === "fulfilled")
+        .map((result) => result.value);
+      completed = successfulKeys.length;
+      if (successfulKeys.length > 0) {
+        setLocallyCreatedProductKeys((current) => new Set([...current, ...successfulKeys]));
       }
+      const failedResult = results.find((result) => result.status === "rejected");
+      if (failedResult) throw failedResult.reason;
 
       setToast({
         type: "success",
@@ -255,9 +465,10 @@ function ProductionOrdersPage() {
       setActiveSection("history");
     } catch (error) {
       console.error("Error al crear órdenes de producción:", error);
+      const orderSuffix = completed === 1 ? "" : "es";
       setCreateError(
         completed > 0
-          ? `Se crearon ${completed} orden${completed === 1 ? "" : "es"}; el resto no se pudo crear. Actualiza el listado antes de reintentar. ${error.message}`
+          ? `Se crearon ${completed} orden${orderSuffix}; el resto no se pudo crear. Actualiza el listado antes de reintentar. ${error.message}`
           : `No se pudieron crear las órdenes de producción. ${error.message}`,
       );
       if (completed > 0) await loadProductionOrders();
@@ -265,6 +476,22 @@ function ProductionOrdersPage() {
       setCreating(false);
     }
   }
+
+  const orderStateId = String(
+    orderForMaterials?.state?.id ?? orderForMaterials?.stateId ?? "",
+  );
+  const orderStateName =
+    states.find((state) => String(state.id) === orderStateId)?.name ??
+    orderForMaterials?.state?.name ??
+    orderForMaterials?.stateName;
+  const hasKnownOrderState = Boolean(orderStateName);
+  const orderIsAlreadyDosing = Boolean(
+    hasKnownOrderState &&
+      orderForMaterials &&
+      isOrderInProductionState(orderForMaterials, states, "dosificación"),
+  );
+  const shouldCheckRecordedConsumption =
+    !hasKnownOrderState || orderIsAlreadyDosing;
 
   return (
     <>
@@ -275,43 +502,18 @@ function ProductionOrdersPage() {
         description="Consulta las órdenes registradas o consolida pedidos para planificar nueva producción."
       />
 
-      <nav
-        aria-label="Secciones de órdenes de producción"
-        className="production-orders-tabs"
-      >
-        <button
-          aria-pressed={activeSection === "history"}
-          className={`production-orders-tab${activeSection === "history" ? " is-active" : ""}`}
-          id="production-orders-history-tab"
-          onClick={() => setActiveSection("history")}
-          type="button"
-        >
-          Historial
-          <span className="production-orders-tab-count">
-            {productionOrders.length}
-          </span>
-        </button>
-        <button
-          aria-pressed={activeSection === "planning"}
-          className={`production-orders-tab${activeSection === "planning" ? " is-active" : ""}`}
-          id="production-orders-planning-tab"
-          onClick={() => setActiveSection("planning")}
-          type="button"
-        >
-          Crear órdenes
-          {pendingItems.length > 0 && filteredDate && (
-            <span className="production-orders-tab-count">
-              {pendingItems.length}
-            </span>
-          )}
-        </button>
-      </nav>
+      <ProductionOrdersTabs
+        activeSection={activeSection}
+        filteredDate={filteredDate}
+        onSectionChange={setActiveSection}
+        pendingItems={pendingItems}
+        productionOrders={productionOrders}
+      />
 
       {activeSection === "history" ? (
-        <div
+        <section
           aria-label="Historial de órdenes de producción"
           id="production-orders-history"
-          role="region"
         >
           <ProductionOrdersList
             error={productionOrdersError}
@@ -320,101 +522,46 @@ function ProductionOrdersPage() {
             onViewMaterials={setOrderForMaterials}
             orders={productionOrders}
           />
-        </div>
-      ) : (
-        <section
-          aria-label="Crear órdenes de producción"
-          className="production-orders-planning"
-          id="production-orders-planning"
-          role="region"
-        >
-          {referencesError ? (
-            <div className="feature-load-error" role="alert">
-              <p>
-                No se pudieron cargar productos y estados: {referencesError}
-              </p>
-              <button
-                className="btn-secondary"
-                onClick={loadReferences}
-                type="button"
-              >
-                Reintentar
-              </button>
-            </div>
-          ) : referencesLoading ? (
-            <p className="feature-loading" role="status">
-              Cargando productos y estados...
-            </p>
-          ) : (
-            <>
-              <ProductionOrdersFilters
-                date={date}
-                disabled={creating}
-                error={filterError}
-                loading={filtering}
-                onDateChange={setDate}
-                onSubmit={handleFilter}
-              />
-
-              {filteredDate && !filtering && !filterError && (
-                <section className="panel provider-panel production-orders-panel">
-                  <div className="panel-heading provider-panel-heading">
-                    <div>
-                      <h2>Consolidado del {filteredDate}</h2>
-                      <p>
-                        {pendingItems.length} de {items.length} producto
-                        {items.length === 1 ? "" : "s"} pendiente
-                        {items.length === 1 ? "" : "s"} por programar
-                      </p>
-                    </div>
-                  </div>
-                  {items.length === 0 ? (
-                    <EmptyState
-                      title="No hay productos para producir"
-                      description="No se encontraron detalles de pedidos para la fecha seleccionada."
-                    />
-                  ) : (
-                    <>
-                      <ConsolidatedProductsTable
-                        createdProductIds={createdProductIds}
-                        creating={creating}
-                        items={items}
-                        onQuantityChange={handleQuantityChange}
-                      />
-                      <ProductionOrderForm
-                        createError={createError}
-                        creating={creating}
-                        dateChanged={date !== filteredDate}
-                        invalidQuantities={invalidQuantities}
-                        observation={observation}
-                        onCreate={handleCreateProductionOrders}
-                        onObservationChange={setObservation}
-                        onStateChange={setStateId}
-                        pendingCount={pendingItems.length}
-                        stateId={stateId}
-                        states={states}
-                      />
-                    </>
-                  )}
-                </section>
-              )}
-            </>
-          )}
         </section>
+      ) : (
+        <ProductionPlanningSection
+          date={date}
+          createdProductIds={createdProductIds}
+          creating={creating}
+          createError={createError}
+          filterError={filterError}
+          filteredDate={filteredDate}
+          filtering={filtering}
+          invalidQuantities={invalidQuantities}
+          items={items}
+          loadReferences={loadReferences}
+          loadRecipes={loadRecipes}
+          observation={observation}
+          onCreate={handleCreateProductionOrders}
+          onDateChange={setDate}
+          onFilter={handleFilter}
+          onObservationChange={setObservation}
+          onQuantityChange={handleQuantityChange}
+          onStateChange={setStateId}
+          pendingItems={pendingItems}
+          recipes={recipes}
+          recipesError={recipesError}
+          recipesLoading={recipesLoading}
+          referencesError={referencesError}
+          referencesLoading={referencesLoading}
+          stateId={stateId}
+          states={states}
+        />
       )}
 
       {orderForMaterials && (
         <RequiredMaterialsModal
           canRegisterConsumption={canConsumeProductionOrders()}
-          isAlreadyDosing={isOrderInProductionState(
-            orderForMaterials,
-            states,
-            "dosificación",
-          )}
+          isAlreadyDosing={orderIsAlreadyDosing}
           onClose={() => setOrderForMaterials(null)}
           onConsumptionRegistered={handleConsumptionRegistered}
           order={orderForMaterials}
-          showRecordedConsumption
+          showRecordedConsumption={shouldCheckRecordedConsumption}
         />
       )}
 

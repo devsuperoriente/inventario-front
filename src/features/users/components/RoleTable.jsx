@@ -1,26 +1,5 @@
 import EmptyState from "../../../components/feedback/EmptyState.jsx";
-
-const permissionLabels = {
-  "*": "Todos los permisos",
-  inventory: "Inventario",
-  products: "Productos",
-  "batches:manage": "Lotes y recepción",
-  providers: "Proveedores",
-  clients: "Clientes",
-  recipes: "Recetas",
-  users: "Usuarios y roles",
-  "orders:create": "Crear pedidos",
-  "orders:read": "Consultar pedidos",
-  "orders:update": "Modificar pedidos",
-  "orders:delete": "Eliminar pedidos",
-  "production-orders:read": "Órdenes de producción",
-  "production-orders:consume": "Registrar dosificación",
-  dispatch: "Pantalla de dosificación",
-  categories: "Categorías",
-  "measurement-units": "Unidades de medida",
-  "order-states": "Estados de orden",
-  "types-movement": "Tipos de movimiento",
-};
+import { permissionLabels } from "../rolePermissions.js";
 
 function RoleTable({ roles, onEdit }) {
   if (roles.length === 0) {

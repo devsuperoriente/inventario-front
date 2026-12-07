@@ -1,55 +1,18 @@
 import { useState } from "react";
 import Modal from "../../../components/ui/Modal.jsx";
-
-const permissionGroups = [
-  {
-    label: "Módulos",
-    permissions: [
-      { id: "inventory", label: "Inventario" },
-      { id: "products", label: "Productos" },
-      { id: "batches:manage", label: "Lotes y recepción de materia prima" },
-      { id: "providers", label: "Proveedores" },
-      { id: "clients", label: "Clientes" },
-      { id: "recipes", label: "Recetas" },
-      { id: "users", label: "Usuarios y roles" },
-    ],
-  },
-  {
-    label: "Pedidos",
-    permissions: [
-      { id: "orders:create", label: "Crear pedidos" },
-      { id: "orders:read", label: "Consultar pedidos" },
-      { id: "orders:update", label: "Modificar pedidos" },
-      { id: "orders:delete", label: "Eliminar pedidos" },
-    ],
-  },
-  {
-    label: "Producción",
-    permissions: [
-      { id: "production-orders:read", label: "Órdenes de producción" },
-      { id: "production-orders:consume", label: "Registrar dosificación" },
-      { id: "dispatch", label: "Pantalla de dosificación" },
-    ],
-  },
-  {
-    label: "Configuración",
-    permissions: [
-      { id: "categories", label: "Categorías" },
-      { id: "measurement-units", label: "Unidades de medida" },
-      { id: "order-states", label: "Estados de orden" },
-      { id: "types-movement", label: "Tipos de movimiento" },
-    ],
-  },
-];
+import { permissionGroups } from "../rolePermissions.js";
 
 function RoleForm({ initialValues, onSubmit, onCancel, submitting, error }) {
   const [name, setName] = useState(initialValues?.name ?? "");
-  const [permissions, setPermissions] = useState(() =>
-    (Array.isArray(initialValues?.permissions)
-      ? initialValues.permissions
-      : []
-    ).filter((permission) => typeof permission === "string"),
-  );
+  const [permissions, setPermissions] = useState(() => {
+    const initialPermissions = Array.isArray(initialValues?.permissions)
+      ? initialValues.permissions.filter(
+          (permission) => typeof permission === "string",
+        )
+      : [];
+
+    return [...new Set(initialPermissions)];
+  });
   const hasAllPermissions = permissions.includes("*");
 
   function togglePermission(permission) {

@@ -1,8 +1,9 @@
 import { useMemo, useState } from "react";
 import { CircleAlert } from "lucide-react";
+import BlockingOverlay from "../../../components/feedback/BlockingOverlay.jsx";
 import {
-  getSiesaThirdParties,
-  importSiesaThirdParties,
+  getSiesaProviders,
+  importSiesaProviders,
 } from "../services/siesaThirdPartyImportService.js";
 
 function getFirstValue(record, fields) {
@@ -19,6 +20,7 @@ function normalizeSiesaThirdParty(thirdParty, index) {
   const name = getFirstValue(thirdParty, ["name", "f200_razon_social"]);
 
   return {
+    rowId: index,
     selectionId: reference || index,
     reference,
     name,
@@ -28,7 +30,7 @@ function normalizeSiesaThirdParty(thirdParty, index) {
   };
 }
 
-function SiesaThirdPartyImportPanel({ onNotify }) {
+function SiesaThirdPartyImportPanel({ onNotify, onImportSuccess }) {
   const [thirdParties, setThirdParties] = useState([]);
   const [selected, setSelected] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -60,13 +62,21 @@ function SiesaThirdPartyImportPanel({ onNotify }) {
       selected.includes(thirdParty.selectionId),
     );
 
+  let emptyThirdPartyMessage =
+    "No hay terceros para mostrar. Consulta Siesa para cargar el catálogo.";
+  if (loading) {
+    emptyThirdPartyMessage = "Consultando terceros...";
+  } else if (thirdParties.length > 0) {
+    emptyThirdPartyMessage = "No hay terceros que coincidan con la búsqueda.";
+  }
+
   async function handleSearch() {
     try {
       setLoading(true);
       setError("");
       setSelected([]);
 
-      const response = await getSiesaThirdParties();
+      const response = await getSiesaProviders();
       if (response?.codigo !== undefined && response.codigo !== 0) {
         throw new Error(
           response.mensaje || "Siesa no pudo consultar los terceros.",
@@ -76,12 +86,12 @@ function SiesaThirdPartyImportPanel({ onNotify }) {
       const items =
         response?.items ?? response?.detalle?.Datos ?? response?.detalle?.Table;
       if (!Array.isArray(items)) {
-        throw new Error(
+        throw new TypeError(
           "La respuesta de Siesa no contiene terceros en items ni en detalle.Datos.",
         );
       }
 
-      setThirdParties(items.map(normalizeSiesaThirdParty));
+      setThirdParties(items.map((item) => normalizeSiesaThirdParty(item)));
     } catch (requestError) {
       setError(requestError.message);
     } finally {
@@ -126,15 +136,25 @@ function SiesaThirdPartyImportPanel({ onNotify }) {
     try {
       setImporting(true);
       setError("");
-      const result = await importSiesaThirdParties({
+      const result = await importSiesaProviders({
         items: items.map(({ reference, name }) => ({ nit: reference, name })),
       });
 
+      const importedSelectionIds = new Set(
+        items.map((thirdParty) => thirdParty.selectionId),
+      );
+      setThirdParties((current) =>
+        current.filter(
+          (thirdParty) =>
+            !importedSelectionIds.has(thirdParty.selectionId),
+        ),
+      );
+      setSelected([]);
       onNotify({
         type: "success",
         message: `${result.message} Nuevos: ${result.imported}. Omitidos: ${result.skipped}.`,
       });
-      await handleSearch();
+      onImportSuccess();
     } catch (requestError) {
       setError(requestError.message);
     } finally {
@@ -143,7 +163,10 @@ function SiesaThirdPartyImportPanel({ onNotify }) {
   }
 
   return (
-    <section className="panel provider-panel siesa-import-panel">
+    <>
+      <section
+        className={`panel provider-panel siesa-import-panel${selected.length > 0 ? " has-selection" : ""}`}
+      >
       <div className="panel-heading provider-panel-heading">
         <div>
           <h2>Importar desde Siesa</h2>
@@ -222,7 +245,7 @@ function SiesaThirdPartyImportPanel({ onNotify }) {
           </thead>
           <tbody>
             {filteredThirdParties.map((thirdParty) => (
-              <tr key={thirdParty.selectionId}>
+              <tr key={thirdParty.rowId}>
                 <td>
                   <input
                     aria-label={`Seleccionar ${thirdParty.name}`}
@@ -252,11 +275,7 @@ function SiesaThirdPartyImportPanel({ onNotify }) {
             {filteredThirdParties.length === 0 && (
               <tr className="siesa-import-empty-row">
                 <td colSpan={4}>
-                  {loading
-                    ? "Consultando terceros..."
-                    : thirdParties.length > 0
-                      ? "No hay terceros que coincidan con la búsqueda."
-                      : "No hay terceros para mostrar. Consulta Siesa para cargar el catálogo."}
+                  {emptyThirdPartyMessage}
                 </td>
               </tr>
             )}
@@ -264,7 +283,9 @@ function SiesaThirdPartyImportPanel({ onNotify }) {
         </table>
       </div>
 
-      <footer className="siesa-import-footer">
+      <footer
+        className={`siesa-import-footer${selected.length > 0 ? " is-sticky" : ""}`}
+      >
         <span>{selected.length} terceros seleccionados</span>
         <button
           className="btn-primary"
@@ -277,7 +298,11 @@ function SiesaThirdPartyImportPanel({ onNotify }) {
             : `Importar seleccionados (${selected.length})`}
         </button>
       </footer>
-    </section>
+      </section>
+      {loading && (
+        <BlockingOverlay message="Consultando terceros en SIESA..." />
+      )}
+    </>
   );
 }
 

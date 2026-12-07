@@ -52,13 +52,28 @@ function InventoryMovementsTable({ movements, batchesById }) {
               movement.balanceCurrent == null
                 ? "—"
                 : `${movement.balanceCurrent}${unitSuffix}`;
+            let batchLabel = "—";
+            if (batch?.code != null) {
+              batchLabel = batch.code;
+            } else if (batch?.id != null) {
+              batchLabel = `#${batch.id}`;
+            } else if (movement.batchId == null) {
+              batchLabel = "Sin lote";
+            }
             return (
               <tr key={movement.id}>
                 <td data-label="Fecha">{getMovementDate(movement) || "—"}</td>
                 <td data-label="Producto / lote">
-                  <strong>{product?.name ?? batch?.productName ?? "—"}</strong>
+                  <strong>
+                    {product?.name ??
+                      movement.productName ??
+                      batch?.productName ??
+                      (movement.productId != null || movement.product?.id != null
+                        ? `Producto #${movement.productId ?? movement.product.id}`
+                        : "—")}
+                  </strong>
                   <span className="table-subtext">
-                    Lote {batch?.code ?? (batch?.id ? `#${batch.id}` : "—")}
+                    Lote {batchLabel}
                   </span>
                 </td>
                 <td data-label="Tipo">

@@ -7,10 +7,10 @@
   background:
     radial-gradient(
       ellipse at 15% 15%,
-      rgb(198 229 161 / 32%),
+      var(--color-brand-glow),
       transparent 36%
     ),
-    #f5f7f4;
+    var(--color-canvas);
 }
 
 .auth-loading {
@@ -19,7 +19,7 @@
   place-items: center;
   padding: 24px;
   color: var(--muted);
-  background: #f5f7f4;
+  background: var(--color-canvas);
   font-size: 14px;
 }
 
@@ -28,8 +28,8 @@
   padding: 36px;
   border: 1px solid var(--border);
   border-radius: 16px;
-  background: #fff;
-  box-shadow: 0 20px 60px rgb(22 59 43 / 9%);
+  background: var(--color-surface);
+  box-shadow: 0 20px 60px var(--shadow-color-medium);
 }
 
 .login-brand {
@@ -62,7 +62,7 @@
 .login-card h1,
 .no-feature-access h1 {
   margin: 0;
-  color: #1e2b23;
+  color: var(--color-brand-900);
   font-size: 27px;
   letter-spacing: -0.04em;
 }
@@ -83,7 +83,7 @@
 .login-field {
   display: grid;
   gap: 7px;
-  color: #536057;
+  color: var(--color-brand-700);
   font-size: 12px;
   font-weight: 600;
 }
@@ -92,21 +92,21 @@
   width: 100%;
   height: 44px;
   padding: 0 12px;
-  border: 1px solid #dfe6e0;
+  border: 1px solid var(--color-border);
   border-radius: 8px;
-  outline-color: #6a9e76;
-  color: #29362d;
-  background: #fff;
+  outline-color: var(--color-brand-focus);
+  color: var(--color-brand-900);
+  background: var(--color-surface);
   font-size: 13px;
 }
 
 .login-field input::placeholder {
-  color: #a2aca5;
+  color: var(--color-text-muted);
 }
 
 .login-error {
   margin: -3px 0 0;
-  color: #a83e3e;
+  color: var(--color-danger);
   font-size: 12px;
   line-height: 1.5;
 }
@@ -121,7 +121,7 @@
 .login-security-note {
   margin: 24px 0 0;
   padding-top: 17px;
-  border-top: 1px solid #edf0ed;
+  border-top: 1px solid var(--color-border-subtle);
   color: var(--muted);
   font-size: 11px;
   line-height: 1.5;
@@ -133,10 +133,10 @@
   gap: 6px;
   margin-bottom: 18px;
   padding: 12px;
-  border: 1px solid #f1dfb4;
+  border: 1px solid var(--color-warning-border);
   border-radius: 8px;
-  color: #755719;
-  background: #fff9e9;
+  color: var(--color-warning);
+  background: var(--color-warning-bg);
   font-size: 12px;
   line-height: 1.5;
 }
@@ -155,36 +155,36 @@
   padding: 36px;
   border: 1px solid var(--border);
   border-radius: 14px;
-  background: #fff;
+  background: var(--color-surface);
 }
 
 .logout-button {
   min-height: 34px;
   padding: 0 10px;
-  border: 1px solid #dfe6e0;
+  border: 1px solid var(--color-border);
   border-radius: 7px;
-  color: #536057;
-  background: #fff;
+  color: var(--color-brand-700);
+  background: var(--color-surface);
   font-size: 11px;
 }
 
 .logout-button:hover {
   color: var(--green-900);
-  background: #f5f8f5;
+  background: var(--color-surface-subtle);
 }
 
 .modal-dialog.logout-confirmation-modal {
   width: min(100%, 440px);
   overflow: hidden;
-  border-color: #e2eae3;
+  border-color: var(--color-border-subtle);
   border-radius: 18px;
-  box-shadow: 0 28px 90px rgb(15 35 23 / 28%);
+  box-shadow: 0 28px 90px var(--shadow-color-strong);
 }
 
 .logout-confirmation-modal .modal-header {
   padding: 26px 26px 20px;
   border-bottom: 0;
-  background: linear-gradient(135deg, #f3f8f3, #fff 78%);
+  background: linear-gradient(135deg, var(--color-surface-subtle), var(--color-surface) 78%);
 }
 
 .logout-confirmation-modal .modal-header h2 {
@@ -215,15 +215,15 @@
   height: 46px;
   flex: 0 0 auto;
   place-items: center;
-  border: 1px solid #dcebdd;
+  border: 1px solid var(--color-brand-100);
   border-radius: 14px;
   color: var(--green-700);
-  background: #edf6ed;
+  background: var(--color-brand-100);
 }
 
 .logout-confirmation-message p {
   margin: 0;
-  color: #34443a;
+  color: var(--color-brand-800);
   font-size: 15px;
   font-weight: 600;
   line-height: 1.5;
@@ -244,23 +244,23 @@
 }
 
 .logout-confirmation-content .btn-primary {
-  box-shadow: 0 3px 8px rgb(22 59 43 / 15%);
+  box-shadow: 0 3px 8px var(--shadow-color-medium);
 }
 
 .logout-confirmation-content .btn-primary:hover:not(:disabled) {
-  box-shadow: 0 5px 12px rgb(22 59 43 / 20%);
+  box-shadow: 0 5px 12px var(--shadow-color-strong);
   transform: translateY(-1px);
 }
 
 .logout-confirmation-content .btn-secondary:hover:not(:disabled) {
-  border-color: #cbd9ce;
+  border-color: var(--color-border-strong);
   color: var(--green-900);
-  background: #f6f9f6;
+  background: var(--color-surface-subtle);
 }
 
 .logout-confirmation-content .btn-primary:focus-visible,
 .logout-confirmation-content .btn-secondary:focus-visible {
-  outline: 3px solid rgb(40 114 74 / 25%);
+  outline: 3px solid var(--color-focus-ring);
   outline-offset: 2px;
 }
 

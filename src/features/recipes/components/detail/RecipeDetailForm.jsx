@@ -35,6 +35,13 @@ function RecipeDetailForm({
     });
   }
 
+  let submitButtonLabel = "Agregar producto";
+  if (submitting) {
+    submitButtonLabel = "Guardando...";
+  } else if (initialValues) {
+    submitButtonLabel = "Guardar cambios";
+  }
+
   return (
     <form className="entity-form" onSubmit={handleSubmit}>
       <div className="entity-form-grid">
@@ -45,7 +52,8 @@ function RecipeDetailForm({
           onValueChange={setProductId}
           options={finalProducts.map((product) => ({
             value: String(product.id),
-            label: `${product.name}${product.code ? ` · ${product.code}` : ""}`,
+            label:
+              product.name + (product.code ? " · " + product.code : ""),
             searchText: `${product.name} ${product.code ?? ""}`,
           }))}
           placeholder="Selecciona un producto"
@@ -87,11 +95,7 @@ function RecipeDetailForm({
           Cancelar
         </button>
         <button className="btn-primary" disabled={submitting} type="submit">
-          {submitting
-            ? "Guardando..."
-            : initialValues
-              ? "Guardar cambios"
-              : "Agregar producto"}
+          {submitButtonLabel}
         </button>
       </div>
     </form>

@@ -1,7 +1,10 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { CircleAlert } from "lucide-react";
+import BlockingOverlay from "../../../components/feedback/BlockingOverlay.jsx";
 import {
-  getSiesaProducts,
+  getSiesaFinishedProducts,
+  getSiesaRawMaterials,
+  importSiesaFinishedProducts,
   importSiesaProducts,
 } from "../services/siesaProductImportService.js";
 
@@ -38,27 +41,41 @@ function normalizeSiesaProduct(product) {
   };
 }
 
-function SiesaImportPanel({ onNotify }) {
+function SiesaImportPanel({ onNotify, onImportSuccess }) {
   const [products, setProducts] = useState([]);
   const [selected, setSelected] = useState([]);
-  const [loading, setLoading] = useState(false);
+  const [loadingCatalog, setLoadingCatalog] = useState(null);
   const [importing, setImporting] = useState(false);
   const [error, setError] = useState("");
+  const [activeCatalog, setActiveCatalog] = useState(null);
+  const selectAllCheckboxRef = useRef(null);
+  const loading = loadingCatalog !== null;
 
   const availableProducts = products.filter(
     (product) => !product.alreadyImported,
   );
   const allSelected =
     availableProducts.length > 0 &&
-    availableProducts.every((product) => selected.includes(product.externalId));
+    availableProducts.every((product) => selected.includes(product.reference));
+  const partiallySelected = selected.length > 0 && !allSelected;
 
-  async function handleSearch() {
+  useEffect(() => {
+    if (selectAllCheckboxRef.current) {
+      selectAllCheckboxRef.current.indeterminate = partiallySelected;
+    }
+  }, [partiallySelected]);
+
+  async function handleSearch(catalogType) {
     try {
-      setLoading(true);
+      setLoadingCatalog(catalogType);
       setError("");
       setSelected([]);
 
-      const response = await getSiesaProducts();
+      const getProducts =
+        catalogType === "finished"
+          ? getSiesaFinishedProducts
+          : getSiesaRawMaterials;
+      const response = await getProducts();
       if (response?.codigo !== undefined && response.codigo !== 0) {
         throw new Error(
           response.mensaje || "Siesa no pudo consultar los productos.",
@@ -67,44 +84,49 @@ function SiesaImportPanel({ onNotify }) {
 
       const items = response?.items ?? response?.detalle?.Table;
       if (!Array.isArray(items)) {
-        throw new Error(
+        throw new TypeError(
           "La respuesta de Siesa no contiene productos en items ni en detalle.Table.",
         );
       }
 
       setProducts(items.map(normalizeSiesaProduct));
+      setActiveCatalog(catalogType);
     } catch (requestError) {
       setError(requestError.message);
     } finally {
-      setLoading(false);
+      setLoadingCatalog(null);
     }
   }
 
-  function handleSelect(id) {
+  function handleSelect(reference) {
     setSelected((previous) =>
-      previous.includes(id)
-        ? previous.filter((item) => item !== id)
-        : [...previous, id],
+      previous.includes(reference)
+        ? previous.filter((item) => item !== reference)
+        : [...previous, reference],
     );
   }
 
   function handleSelectAll() {
     setSelected(
-      allSelected ? [] : availableProducts.map((product) => product.externalId),
+      allSelected ? [] : availableProducts.map((product) => product.reference),
     );
   }
 
   async function handleImport() {
     const items = products.filter(
       (product) =>
-        !product.alreadyImported && selected.includes(product.externalId),
+        !product.alreadyImported && selected.includes(product.reference),
     );
     if (items.length === 0) return;
 
     try {
       setImporting(true);
       setError("");
-      const result = await importSiesaProducts({
+      const importProducts =
+        activeCatalog === "finished"
+          ? importSiesaFinishedProducts
+          : importSiesaProducts;
+      const result = await importProducts({
         items: items.map(({ externalId, reference, name, unit }) => ({
           externalId,
           reference,
@@ -117,7 +139,8 @@ function SiesaImportPanel({ onNotify }) {
         type: "success",
         message: `${result.message} Nuevos: ${result.imported}. Omitidos: ${result.skipped}.`,
       });
-      await handleSearch();
+      onImportSuccess();
+      await handleSearch(activeCatalog);
     } catch (requestError) {
       setError(requestError.message);
     } finally {
@@ -126,7 +149,10 @@ function SiesaImportPanel({ onNotify }) {
   }
 
   return (
-    <section className="panel provider-panel siesa-import-panel">
+    <>
+      <section
+        className={`panel provider-panel siesa-import-panel${selected.length > 0 ? " has-selection" : ""}`}
+      >
       <div className="panel-heading provider-panel-heading">
         <div>
           <h2>Importar desde Siesa</h2>
@@ -137,10 +163,22 @@ function SiesaImportPanel({ onNotify }) {
         <button
           className="btn-secondary"
           disabled={loading || importing}
-          onClick={() => handleSearch()}
+          onClick={() => handleSearch("raw")}
           type="button"
         >
-          {loading ? "Consultando..." : "Consultar Siesa"}
+          {loadingCatalog === "raw"
+            ? "Consultando..."
+            : "Consultar en Siesa materia prima"}
+        </button>
+        <button
+          className="btn-secondary"
+          disabled={loading || importing}
+          onClick={() => handleSearch("finished")}
+          type="button"
+        >
+          {loadingCatalog === "finished"
+            ? "Consultando..."
+            : "Consultar en Siesa productos terminados"}
         </button>
       </div>
 
@@ -178,6 +216,7 @@ function SiesaImportPanel({ onNotify }) {
                     availableProducts.length === 0 || loading || importing
                   }
                   onChange={handleSelectAll}
+                  ref={selectAllCheckboxRef}
                   type="checkbox"
                 />
               </th>
@@ -194,7 +233,6 @@ function SiesaImportPanel({ onNotify }) {
                 <td>
                   <input
                     aria-label={`Seleccionar ${product.name}`}
-                    // 🟢 CORRECCIÓN: Usar reference para el checkbox también
                     checked={selected.includes(product.reference)}
                     disabled={product.alreadyImported || loading || importing}
                     onChange={() => handleSelect(product.reference)}
@@ -230,7 +268,9 @@ function SiesaImportPanel({ onNotify }) {
         </table>
       </div>
 
-      <footer className="siesa-import-footer">
+      <footer
+        className={`siesa-import-footer${selected.length > 0 ? " is-sticky" : ""}`}
+      >
         <span>{selected.length} productos seleccionados</span>
         <button
           className="btn-primary"
@@ -243,7 +283,17 @@ function SiesaImportPanel({ onNotify }) {
             : `Importar seleccionados (${selected.length})`}
         </button>
       </footer>
-    </section>
+      </section>
+      {loadingCatalog && (
+        <BlockingOverlay
+          message={
+            loadingCatalog === "finished"
+              ? "Consultando productos terminados en SIESA..."
+              : "Consultando materias primas en SIESA..."
+          }
+        />
+      )}
+    </>
   );
 }
 

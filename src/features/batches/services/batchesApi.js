@@ -1,6 +1,7 @@
 import { apiRequest } from "../../../services/apiClient.js";
 
 const endpoint = "/lotes";
+const endpointWithoutSiesa = `${endpoint}/sin-siesa`;
 const cloudinaryCloudName = import.meta.env.VITE_CLOUDINARY_CLOUD_NAME;
 const cloudinaryUploadPreset = import.meta.env.VITE_CLOUDINARY_UPLOAD_PRESET;
 
@@ -51,10 +52,10 @@ export function getBatches() {
   return apiRequest(endpoint);
 }
 
-export function createBatch(batchData) {
-  return apiRequest(endpoint, {
+export function createBatch(batchPayload, { registerInSiesa = true } = {}) {
+  return apiRequest(registerInSiesa ? endpoint : endpointWithoutSiesa, {
     method: "POST",
-    body: JSON.stringify(batchData),
+    body: JSON.stringify(batchPayload),
   });
 }
 

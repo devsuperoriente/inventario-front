@@ -30,6 +30,8 @@ function MovementTypeForm({
     });
   }
 
+  const submitLabel = initialValues ? "Guardar cambios" : "Guardar tipo";
+
   return (
     <Modal
       closeDisabled={submitting}
@@ -74,11 +76,7 @@ function MovementTypeForm({
             Cancelar
           </button>
           <button className="btn-primary" disabled={submitting} type="submit">
-            {submitting
-              ? "Guardando..."
-              : initialValues
-                ? "Guardar cambios"
-                : "Guardar tipo"}
+            {submitting ? "Guardando..." : submitLabel}
           </button>
         </div>
       </form>

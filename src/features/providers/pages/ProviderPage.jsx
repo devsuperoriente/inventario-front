@@ -14,7 +14,7 @@ import {
   updateProvider,
 } from "../services/ProviderApi.js";
 
-const PROVIDERS_PAGE_SIZE = 50;
+const PROVIDERS_PAGE_SIZE = 10;
 
 function ProviderPage() {
   const [providers, setProviders] = useState([]);
@@ -26,6 +26,9 @@ function ProviderPage() {
   const [page, setPage] = useState(1);
   const [refreshVersion, setRefreshVersion] = useState(0);
   const [loadedProvidersQuery, setLoadedProvidersQuery] = useState("");
+  const [loadedProvidersRefreshVersion, setLoadedProvidersRefreshVersion] =
+    useState(-1);
+  const [loadedProvidersPage, setLoadedProvidersPage] = useState(1);
   const [error, setError] = useState(null);
   const [search, setSearch] = useState("");
   const [isFormOpen, setIsFormOpen] = useState(false);
@@ -41,6 +44,11 @@ function ProviderPage() {
   const dismissToast = useCallback(() => setToast(null), []);
   const providersQueryKey = `${page}|${refreshVersion}`;
   const loading = loadedProvidersQuery !== providersQueryKey;
+  const isLoadingNextPage =
+    loading &&
+    providers.length > 0 &&
+    loadedProvidersRefreshVersion === refreshVersion &&
+    loadedProvidersPage !== page;
 
   useEffect(() => {
     let isCurrent = true;
@@ -50,6 +58,8 @@ function ProviderPage() {
         if (!isCurrent) return;
         setProviders(response.items);
         setProvidersMeta(response.meta);
+        setLoadedProvidersRefreshVersion(refreshVersion);
+        setLoadedProvidersPage(page);
         setError(null);
         if (response.meta.lastPage > 0 && page > response.meta.lastPage) {
           setPage(response.meta.lastPage);
@@ -80,6 +90,59 @@ function ProviderPage() {
       ),
     );
   }, [providers, search]);
+
+  let providersContent;
+  if (error) {
+    providersContent = (
+      <div className="feature-load-error" role="alert">
+        <p>No se pudieron cargar los proveedores: {error}</p>
+        <button
+          className="btn-secondary"
+          onClick={() => {
+            setError(null);
+            setRefreshVersion((current) => current + 1);
+          }}
+          type="button"
+        >
+          Reintentar
+        </button>
+      </div>
+    );
+  } else if (loading && !isLoadingNextPage) {
+    providersContent = (
+      <output className="feature-loading" aria-live="polite">
+        Cargando proveedores...
+      </output>
+    );
+  } else if (filteredProviders.length === 0) {
+    let emptyStateTitle;
+    let emptyStateDescription;
+    if (search.trim()) {
+      emptyStateTitle = "No se encontraron proveedores en esta página";
+      emptyStateDescription = "Prueba con otro nombre, NIT, correo o teléfono.";
+    } else if (providersMeta.total === 0) {
+      emptyStateTitle = "Aun no hay proveedores";
+      emptyStateDescription =
+        "Agrega el primer proveedor para empezar a gestionar tus contactos.";
+    } else {
+      emptyStateTitle = "No hay proveedores en esta página";
+      emptyStateDescription =
+        "Agrega el primer proveedor para empezar a gestionar tus contactos.";
+    }
+
+    providersContent = (
+      <EmptyState title={emptyStateTitle} description={emptyStateDescription} />
+    );
+  } else {
+    providersContent = (
+      <ProviderTable
+        deletingId={deletingId}
+        items={filteredProviders}
+        onDelete={openDeleteModal}
+        onEdit={openEditForm}
+      />
+    );
+  }
 
   async function handleSaveProvider(formData) {
     setIsSubmitting(true);
@@ -127,6 +190,13 @@ function ProviderPage() {
   function openDeleteModal(provider) {
     setProviderToDelete(provider);
     setDeleteError(null);
+  }
+
+  function handleProvidersImported() {
+    setPage(1);
+    setSearch("");
+    setError(null);
+    setRefreshVersion((currentVersion) => currentVersion + 1);
   }
 
   async function handleDeleteProvider() {
@@ -207,9 +277,15 @@ function ProviderPage() {
       </nav>
 
       {activeView === "siesa" ? (
-        <SiesaThirdPartyImportPanel onNotify={setToast} />
+        <SiesaThirdPartyImportPanel
+          onImportSuccess={handleProvidersImported}
+          onNotify={setToast}
+        />
       ) : (
-        <section className="panel inventory-panel provider-panel">
+        <section
+          aria-busy={isLoadingNextPage}
+          className="panel inventory-panel provider-panel"
+        >
           <div className="panel-heading provider-panel-heading">
             <div>
               <h2>Proveedores registrados</h2>
@@ -231,58 +307,18 @@ function ProviderPage() {
           <p className="provider-search-hint">
             La búsqueda filtra los proveedores de esta página.
           </p>
-          {error ? (
-            <div className="feature-load-error" role="alert">
-              <p>No se pudieron cargar los proveedores: {error}</p>
-              <button
-                className="btn-secondary"
-                onClick={() => {
-                  setError(null);
-                  setRefreshVersion((current) => current + 1);
-                }}
-                type="button"
-              >
-                Reintentar
-              </button>
-            </div>
-          ) : loading ? (
-            <p className="feature-loading" role="status">
-              Cargando proveedores...
-            </p>
-          ) : filteredProviders.length === 0 ? (
-            <EmptyState
-              title={
-                search.trim()
-                  ? "No se encontraron proveedores en esta página"
-                  : providersMeta.total === 0
-                    ? "Aun no hay proveedores"
-                    : "No hay proveedores en esta página"
-              }
-              description={
-                search.trim()
-                  ? "Prueba con otro nombre, NIT, correo o teléfono."
-                  : "Agrega el primer proveedor para empezar a gestionar tus contactos."
-              }
-            />
-          ) : (
-            <>
-              <ProviderTable
-                deletingId={deletingId}
-                items={filteredProviders}
-                onDelete={openDeleteModal}
-                onEdit={openEditForm}
-              />
-            </>
-          )}
+          {providersContent}
           {!error && providersMeta.lastPage > 1 && (
             <nav
               aria-label="Paginación de proveedores"
               className="providers-pagination"
+              aria-busy={isLoadingNextPage}
             >
               <span>
-                Mostrando {(page - 1) * PROVIDERS_PAGE_SIZE + 1}-
+                Mostrando {(loadedProvidersPage - 1) * PROVIDERS_PAGE_SIZE + 1}-
                 {Math.min(
-                  (page - 1) * PROVIDERS_PAGE_SIZE + providers.length,
+                  (loadedProvidersPage - 1) * PROVIDERS_PAGE_SIZE +
+                    providers.length,
                   providersMeta.total,
                 )}{" "}
                 de {providersMeta.total}
@@ -296,8 +332,10 @@ function ProviderPage() {
                 >
                   Anterior
                 </button>
-                <span>
-                  Página {page} de {providersMeta.lastPage}
+                <span aria-live="polite">
+                  {isLoadingNextPage
+                    ? `Cargando página ${page} de ${providersMeta.lastPage}...`
+                    : `Página ${loadedProvidersPage} de ${providersMeta.lastPage}`}
                 </span>
                 <button
                   className="btn-secondary"

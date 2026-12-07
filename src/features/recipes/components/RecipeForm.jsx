@@ -25,6 +25,7 @@ function RecipeForm({
     description: initialValues?.description ?? "",
     version: initialValues?.version ?? "",
     baseYield: initialValues?.baseYield ?? "",
+    baseBatch: initialValues?.baseBatch ?? "",
   });
 
   function handleChange(event) {
@@ -44,6 +45,7 @@ function RecipeForm({
       description: formData.description.trim() || null,
       version: formData.version.trim(),
       baseYield: formData.baseYield.trim(),
+      baseBatch: formData.baseBatch.trim()
     });
   }
 
@@ -73,7 +75,7 @@ function RecipeForm({
             }
             options={finalProducts.map((product) => ({
               value: String(product.id),
-              label: `${product.name}${product.code ? ` · ${product.code}` : ""}`,
+              label: product.name + (product.code ? ` · ${product.code}` : ""),
               searchText: `${product.name} ${product.code ?? ""}`,
             }))}
             placeholder="Selecciona un producto final"
@@ -117,6 +119,19 @@ function RecipeForm({
               onChange={handleChange}
               required
               value={formData.baseYield}
+            />
+          </label>
+          <label className="entity-form-field">
+            <span>
+              Sugerido batche <span aria-hidden="true">*</span>
+            </span>
+            <input
+              autoComplete="off"
+              maxLength={30}
+              name="baseBatch"
+              onChange={handleChange}
+              required
+              value={formData.baseBatch}
             />
           </label>
           <label className="entity-form-field">

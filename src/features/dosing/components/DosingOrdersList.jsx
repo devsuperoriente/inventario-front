@@ -14,6 +14,14 @@ function DosingOrdersList({
   error,
   onRetry,
   onViewMaterials,
+  stateFilter = "",
+  stateFilterLabel = "dosificación",
+  showStateTabs = true,
+  showOrderActions = true,
+  showOrderDetails = false,
+  onViewDetails,
+  actionLabel,
+  title = "Órdenes de producción",
 }) {
   const [search, setSearch] = useState("");
   const [activeGroup, setActiveGroup] = useState(null);
@@ -24,7 +32,6 @@ function DosingOrdersList({
   // Cargar estados dinámicamente desde la API
   useEffect(() => {
     let isMounted = true;
-    setLoadingStates(true);
 
     getOrderStates()
       .then((data) => {
@@ -45,8 +52,15 @@ function DosingOrdersList({
         setStatesFromApi(activeStates);
 
         // Establecer el primer estado como pestaña activa por defecto
-        if (activeStates.length > 0) {
-          setActiveGroup(activeStates[0].id);
+        const visibleStates = stateFilter
+          ? activeStates.filter((state) =>
+              state.normalizedName.includes(
+                normalizeProductionOrderStateName(stateFilter),
+              ),
+            )
+          : activeStates;
+        if (visibleStates.length > 0) {
+          setActiveGroup(visibleStates[0].id);
         }
 
         setStatesError(null);
@@ -65,7 +79,7 @@ function DosingOrdersList({
     return () => {
       isMounted = false;
     };
-  }, []);
+  }, [stateFilter]);
 
   // Agrupar órdenes filtradas dinámicamente según los estados de la API
   const groupedOrders = useMemo(() => {
@@ -109,13 +123,24 @@ function DosingOrdersList({
     );
   }, [orders, search, statesFromApi]);
 
+  const visibleStates = stateFilter
+    ? statesFromApi.filter((state) =>
+        state.normalizedName.includes(
+          normalizeProductionOrderStateName(stateFilter),
+        ),
+      )
+    : statesFromApi;
   const activeOrders = activeGroup ? (groupedOrders[activeGroup] ?? []) : [];
+  const activeState = visibleStates.find((group) => group.id === activeGroup);
+  const isDosingGroup =
+    activeState?.normalizedName.includes("dosificacion") ?? false;
 
-  const matchingOrderCount = statesFromApi.reduce(
+  const matchingOrderCount = visibleStates.reduce(
     (total, group) => total + (groupedOrders[group.id]?.length ?? 0),
     0,
   );
 
+  const emptyStateLabel = stateFilterLabel.toLowerCase().replace(/^en\s+/, "");
   const isGlobalLoading = loading || loadingStates;
   const combinedError = error || statesError;
 
@@ -123,10 +148,8 @@ function DosingOrdersList({
     <section className="panel provider-panel dosing-orders-panel">
       <div className="panel-heading provider-panel-heading">
         <div>
-          <h2>Órdenes de producción</h2>
-          <p>
-            {matchingOrderCount} de {orders.length} órdenes
-          </p>
+          <h2>{title}</h2>
+          <p>{matchingOrderCount} órdenes</p>
         </div>
         <button
           className="btn-secondary"
@@ -150,16 +173,19 @@ function DosingOrdersList({
             Reintentar
           </button>
         </div>
-      ) : isGlobalLoading ? (
-        <p className="feature-loading" role="status">
+      ) : null}
+      {!combinedError && isGlobalLoading && (
+        <output className="feature-loading">
           Cargando órdenes de producción...
-        </p>
-      ) : orders.length === 0 ? (
+        </output>
+      )}
+      {!combinedError && !isGlobalLoading && orders.length === 0 && (
         <EmptyState
           title="No hay órdenes de producción"
           description="Las órdenes disponibles para consultar aparecerán aquí."
         />
-      ) : (
+      )}
+      {!combinedError && !isGlobalLoading && orders.length > 0 && (
         <>
           <div className="inventory-filters dosing-orders-search">
             <label className="search-field">
@@ -174,34 +200,49 @@ function DosingOrdersList({
             </label>
           </div>
 
-          <nav aria-label="Filtrar órdenes por estado" className="dosing-tabs">
-            {statesFromApi.map((group) => (
-              <button
-                aria-pressed={activeGroup === group.id}
-                className={`dosing-tab${activeGroup === group.id ? " is-active" : ""}`}
-                key={group.id}
-                onClick={() => setActiveGroup(group.id)}
-                type="button"
-              >
-                {group.label}
-                <span className="dosing-tab-count">
-                  {groupedOrders[group.id]?.length ?? 0}
-                </span>
-              </button>
-            ))}
-          </nav>
+          {showStateTabs && (
+            <nav
+              aria-label="Filtrar órdenes por estado"
+              className="dosing-tabs"
+            >
+              {visibleStates.map((group) => (
+                <button
+                  aria-pressed={activeGroup === group.id}
+                  className={`dosing-tab${activeGroup === group.id ? " is-active" : ""}`}
+                  key={group.id}
+                  onClick={() => setActiveGroup(group.id)}
+                  type="button"
+                >
+                  {group.label}
+                  <span className="dosing-tab-count">
+                    {groupedOrders[group.id]?.length ?? 0}
+                  </span>
+                </button>
+              ))}
+            </nav>
+          )}
 
-          {matchingOrderCount === 0 ? (
+          {matchingOrderCount === 0 && (
             <EmptyState
-              title="No se encontraron órdenes"
-              description="Prueba con otro número, producto o estado."
+              title={
+                stateFilter
+                  ? `No hay órdenes en ${emptyStateLabel}`
+                  : "No se encontraron órdenes"
+              }
+              description={
+                stateFilter
+                  ? `Las órdenes aparecerán aquí cuando estén en el estado ${stateFilterLabel}.`
+                  : "Prueba con otro número, producto o estado."
+              }
             />
-          ) : activeOrders.length === 0 ? (
+          )}
+          {matchingOrderCount !== 0 && activeOrders.length === 0 && (
             <EmptyState
               title="No hay órdenes en este estado"
               description="Selecciona otro estado para consultar órdenes de producción."
             />
-          ) : (
+          )}
+          {matchingOrderCount !== 0 && activeOrders.length > 0 && (
             <div className="dosing-orders-grid">
               {activeOrders.map((order) => (
                 <article className="dosing-order-card" key={order.id}>
@@ -228,14 +269,36 @@ function DosingOrdersList({
                       <dd>{order.quantitySheduled ?? "—"}</dd>
                     </div>
                   </dl>
-                  <button
-                    aria-label={`Consultar insumos de la orden ${getOrderLabel(order)}`}
-                    className="btn-primary dosing-order-action"
-                    onClick={() => onViewMaterials(order)}
-                    type="button"
-                  >
-                    Consultar insumos
-                  </button>
+                  {showOrderActions && (
+                    <button
+                      aria-label={`${actionLabel ?? (isDosingGroup ? "Revisar materias primas" : "Consultar insumos")} de la orden ${getOrderLabel(order)}`}
+                      className="btn-primary dosing-order-action"
+                      onClick={() =>
+                        onViewMaterials(
+                          order,
+                          activeState?.label ??
+                            order.state?.name ??
+                            order.stateName,
+                        )
+                      }
+                      type="button"
+                    >
+                      {actionLabel ??
+                        (isDosingGroup
+                          ? "Revisar materias primas"
+                          : "Consultar insumos")}
+                    </button>
+                  )}
+                  {showOrderDetails && (
+                    <button
+                      aria-label={`Ver detalle de la orden ${getOrderLabel(order)}`}
+                      className="btn-secondary dosing-order-action"
+                      onClick={() => onViewDetails(order)}
+                      type="button"
+                    >
+                      Ver detalle
+                    </button>
+                  )}
                 </article>
               ))}
             </div>

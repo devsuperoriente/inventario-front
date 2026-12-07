@@ -43,10 +43,10 @@
   align-items: center;
   gap: 8px;
   padding: 0 12px;
-  border: 1px solid #e3e9e4;
+  border: 1px solid var(--color-border);
   border-radius: 8px;
-  color: #647168;
-  background: #fff;
+  color: var(--color-brand-700);
+  background: var(--color-surface);
   font: inherit;
   font-size: 11px;
   font-weight: 600;
@@ -58,18 +58,18 @@
 }
 
 .product-category-tab:hover {
-  border-color: #b7cbbb;
-  color: #35573d;
+  border-color: var(--color-border-strong);
+  color: var(--color-brand-800);
 }
 
 .product-category-tab.is-active {
-  border-color: #548961;
-  color: #2c5838;
-  background: #f1f7f2;
+  border-color: var(--color-brand-focus);
+  color: var(--color-brand-800);
+  background: var(--color-brand-50);
 }
 
 .product-category-tab:focus-visible {
-  outline: 2px solid #548961;
+  outline: 2px solid var(--color-brand-focus);
   outline-offset: 2px;
 }
 
@@ -81,15 +81,15 @@
   justify-content: center;
   padding: 0 5px;
   border-radius: 20px;
-  color: #647168;
-  background: #eef2ee;
+  color: var(--color-brand-700);
+  background: var(--color-surface-subtle);
   font-size: 10px;
   font-variant-numeric: tabular-nums;
 }
 
 .product-category-tab.is-active .product-category-tab-count {
-  color: #fff;
-  background: #548961;
+  color: var(--color-surface);
+  background: var(--color-brand-700);
 }
 
 .products-pagination {
@@ -98,7 +98,7 @@
   justify-content: space-between;
   gap: 12px;
   padding: 14px 20px 18px;
-  color: #647168;
+  color: var(--color-brand-700);
   font-size: 12px;
 }
 
@@ -132,7 +132,7 @@
   display: flex;
   gap: 8px;
   margin: 0 0 16px;
-  border-bottom: 1px solid #dfe6e0;
+  border-bottom: 1px solid var(--color-border);
 }
 
 .products-view-tab {
@@ -140,7 +140,7 @@
   padding: 0 14px;
   border: 0;
   border-bottom: 2px solid transparent;
-  color: #647168;
+  color: var(--color-brand-700);
   background: transparent;
   font: inherit;
   font-size: 12px;
@@ -150,16 +150,24 @@
 
 .products-view-tab:hover,
 .products-view-tab.is-active {
-  color: #2c5838;
+  color: var(--color-brand-800);
 }
 
 .products-view-tab.is-active {
-  border-bottom-color: #548961;
+  border-bottom-color: var(--color-brand-focus);
 }
 
 .products-view-tab:focus-visible {
-  outline: 2px solid #548961;
+  outline: 2px solid var(--color-brand-focus);
   outline-offset: -2px;
+}
+
+.siesa-import-panel {
+  overflow: visible;
+}
+
+.siesa-import-panel.has-selection {
+  padding-bottom: 76px;
 }
 
 .siesa-import-panel .panel-heading {
@@ -179,9 +187,9 @@
 }
 
 .siesa-import-error {
-  border-color: #f0d5d5;
-  color: #853a3a;
-  background: #fff7f7;
+  border-color: var(--color-danger-border);
+  color: var(--color-danger);
+  background: var(--color-danger-bg);
 }
 
 .siesa-import-error svg {
@@ -194,19 +202,19 @@
   flex-wrap: wrap;
   gap: 8px;
   padding: 0 20px 16px;
-  color: #647168;
+  color: var(--color-brand-700);
   font-size: 12px;
 }
 
 .siesa-import-summary > span {
   padding: 7px 10px;
-  border: 1px solid #edf0ed;
+  border: 1px solid var(--color-border-subtle);
   border-radius: 7px;
-  background: #f8faf8;
+  background: var(--color-surface-subtle);
 }
 
 .siesa-import-summary strong {
-  color: #29362d;
+  color: var(--color-brand-900);
   font-variant-numeric: tabular-nums;
 }
 
@@ -219,19 +227,19 @@
 .siesa-import-table th,
 .siesa-import-table td {
   padding: 12px 14px;
-  border-bottom: 1px solid #edf0ed;
+  border-bottom: 1px solid var(--color-border-subtle);
   font-size: 12px;
 }
 
 .siesa-import-table th {
-  color: #647168;
-  background: #f8faf8;
+  color: var(--color-brand-700);
+  background: var(--color-surface-subtle);
   font-weight: 650;
 }
 
 .siesa-import-empty-row td {
   padding: 28px 16px;
-  color: #78827b;
+  color: var(--color-text-muted);
   text-align: center;
   line-height: 1.5;
 }
@@ -243,17 +251,17 @@
 }
 
 .siesa-import-table input {
-  accent-color: #548961;
+  accent-color: var(--color-brand-700);
 }
 
 .siesa-import-status {
-  color: #426c4b;
+  color: var(--color-success);
   font-size: 11px;
   font-weight: 650;
 }
 
 .siesa-import-status.is-imported {
-  color: #7a817c;
+  color: var(--color-text-muted);
 }
 
 .siesa-import-footer {
@@ -262,18 +270,74 @@
   justify-content: space-between;
   gap: 12px;
   padding: 16px 20px;
-  color: #647168;
+  border-top: 1px solid var(--color-border);
+  color: var(--color-brand-700);
+  background: var(--color-surface-glass);
   font-size: 12px;
 }
 
+.siesa-import-footer.is-sticky {
+  position: fixed;
+  z-index: 5;
+  right: 0;
+  bottom: 0;
+  left: 250px;
+  padding: 14px max(38px, calc((100vw - 250px - 1440px) / 2 + 38px));
+  box-shadow: 0 -8px 24px var(--shadow-color-medium);
+  backdrop-filter: blur(8px);
+}
+
+.app-shell.sidebar-collapsed .siesa-import-footer.is-sticky {
+  left: 76px;
+  padding-right: max(38px, calc((100vw - 76px - 1440px) / 2 + 38px));
+  padding-left: max(38px, calc((100vw - 76px - 1440px) / 2 + 38px));
+}
+
+.app-shell.sidebar-preview-open .siesa-import-footer.is-sticky {
+  left: 250px;
+  padding-right: max(38px, calc((100vw - 250px - 1440px) / 2 + 38px));
+  padding-left: max(38px, calc((100vw - 250px - 1440px) / 2 + 38px));
+}
+
+@media (max-width: 1050px) and (min-width: 1001px) {
+  .siesa-import-footer.is-sticky,
+  .app-shell.sidebar-collapsed .siesa-import-footer.is-sticky,
+  .app-shell.sidebar-preview-open .siesa-import-footer.is-sticky {
+    padding-right: 24px;
+    padding-left: 24px;
+  }
+}
+
 @media (max-width: 640px) {
+  .siesa-import-panel.has-selection {
+    padding-bottom: 120px;
+  }
+
   .siesa-import-panel .panel-heading,
   .siesa-import-footer {
     align-items: stretch;
     flex-direction: column;
   }
 
+  .siesa-import-footer {
+    padding: 12px 16px max(12px, env(safe-area-inset-bottom));
+  }
+
+  .siesa-import-footer.is-sticky {
+    padding-bottom: max(12px, env(safe-area-inset-bottom));
+  }
+
   .siesa-import-table {
     min-width: 650px;
+  }
+}
+
+@media (max-width: 1000px) {
+  .siesa-import-footer.is-sticky,
+  .app-shell.sidebar-collapsed .siesa-import-footer.is-sticky,
+  .app-shell.sidebar-preview-open .siesa-import-footer.is-sticky {
+    left: 0;
+    padding-right: 16px;
+    padding-left: 16px;
   }
 }

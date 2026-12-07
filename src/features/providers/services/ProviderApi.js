@@ -34,11 +34,13 @@ export async function getProviders({ page = 1, limit = 50 } = {}) {
 export async function getAllProviders(limit = 500) {
   const firstPage = await getProviders({ page: 1, limit });
   const providers = [...firstPage.items];
-
-  for (let page = 2; page <= Number(firstPage.meta.lastPage); page += 1) {
-    const response = await getProviders({ page, limit });
-    providers.push(...response.items);
-  }
+  const lastPage = Number(firstPage.meta.lastPage);
+  const remainingPages = await Promise.all(
+    Array.from({ length: Math.max(0, lastPage - 1) }, (_, index) =>
+      getProviders({ page: index + 2, limit }),
+    ),
+  );
+  providers.push(...remainingPages.flatMap((response) => response.items));
 
   return providers;
 }

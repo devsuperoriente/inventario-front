@@ -49,7 +49,7 @@
     z-index: 12;
     width: min(290px, calc(100vw - 56px));
     padding: 20px 16px 18px;
-    box-shadow: 16px 0 40px rgb(15 35 23 / 18%);
+    box-shadow: 16px 0 40px var(--shadow-color-strong);
     transform: translateX(-105%);
     visibility: hidden;
     transition:
@@ -71,7 +71,7 @@
     z-index: 11;
     display: block;
     border: 0;
-    background: rgb(18 31 23 / 42%);
+    background: var(--color-overlay-soft);
   }
 
   .brand {
@@ -221,10 +221,10 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 0 14px;
     padding: 10px 12px;
-    border: 1px solid #e8eee9;
+    border: 1px solid var(--color-border-subtle);
     border-radius: 11px;
-    background: #fff;
-    box-shadow: 0 2px 8px rgb(32 56 39 / 4%);
+    background: var(--color-surface);
+    box-shadow: 0 2px 8px var(--shadow-color-soft);
   }
 
   .inventory-ledger-table tbody td {
@@ -241,7 +241,7 @@
 
   .inventory-ledger-table tbody td::before {
     content: attr(data-label);
-    color: #87938a;
+    color: var(--color-text-muted);
     font-size: 9px;
     font-weight: 700;
     letter-spacing: 0.045em;
@@ -532,10 +532,10 @@
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     gap: 0 14px;
     padding: 10px 12px;
-    border: 1px solid #e8eee9;
+    border: 1px solid var(--color-border-subtle);
     border-radius: 11px;
-    background: #fff;
-    box-shadow: 0 2px 8px rgb(32 56 39 / 4%);
+    background: var(--color-surface);
+    box-shadow: 0 2px 8px var(--shadow-color-soft);
   }
 
   .production-orders-table tbody td,
@@ -548,7 +548,7 @@
     height: auto;
     padding: 9px 0;
     border: 0;
-    color: #536057;
+    color: var(--color-brand-700);
     white-space: normal;
     overflow-wrap: anywhere;
   }
@@ -557,7 +557,7 @@
   .production-orders-records-table tbody td::before,
   .required-materials-table tbody td::before {
     content: attr(data-label);
-    color: #87938a;
+    color: var(--color-text-muted);
     font-size: 9px;
     font-weight: 700;
     letter-spacing: 0.045em;
@@ -594,9 +594,9 @@
     min-width: 0;
     height: 42px;
     padding: 0 12px;
-    border-color: #cbd9ce;
+    border-color: var(--color-border-strong);
     border-radius: 10px;
-    background: #f6faf6;
+    background: var(--color-surface-subtle);
     font-size: 16px;
   }
 

@@ -33,16 +33,16 @@
 }
 
 .movement-direction-badge.entrada {
-  color: #337348;
-  background: #e8f5e9;
+  color: var(--color-success);
+  background: var(--color-success-bg);
 }
 
 .movement-direction-badge.salida {
-  color: #a83e3e;
-  background: #fdeaea;
+  color: var(--color-danger);
+  background: var(--color-danger-bg);
 }
 
 .movement-direction-badge.ajuste {
-  color: #755719;
-  background: #fff3d6;
+  color: var(--color-warning);
+  background: var(--color-warning-bg);
 }

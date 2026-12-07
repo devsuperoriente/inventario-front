@@ -16,7 +16,375 @@ import { getStock } from "../services/inventoryStockApi.js";
 import {
   getMovementBatch,
   getMovementDate,
+  isFinishedProductMovement,
 } from "../utils/inventorySelectors.js";
+
+const INVENTORY_PAGE_SIZE = 10;
+
+function InventoryPagination({
+  label,
+  currentPage,
+  lastPage,
+  totalItems,
+  onPageChange,
+}) {
+  if (lastPage <= 1) return null;
+
+  return (
+    <nav
+      aria-label={`Paginación de ${label}`}
+      className="inventory-pagination"
+    >
+      <span>
+        Mostrando {(currentPage - 1) * INVENTORY_PAGE_SIZE + 1}-
+        {Math.min(currentPage * INVENTORY_PAGE_SIZE, totalItems)} de{" "}
+        {totalItems}
+      </span>
+      <div>
+        <button
+          className="btn-secondary"
+          disabled={currentPage <= 1}
+          onClick={() => onPageChange(currentPage - 1)}
+          type="button"
+        >
+          Anterior
+        </button>
+        <span aria-live="polite">
+          Página {currentPage} de {lastPage}
+        </span>
+        <button
+          className="btn-secondary"
+          disabled={currentPage >= lastPage}
+          onClick={() => onPageChange(currentPage + 1)}
+          type="button"
+        >
+          Siguiente
+        </button>
+      </div>
+    </nav>
+  );
+}
+
+function StockPanel({
+  stock,
+  batches,
+  filteredStock,
+  pageStock,
+  currentPage,
+  lastPage,
+  stockSearch,
+  stockLoading,
+  stockError,
+  productCount,
+  refreshStock,
+  setStockSearch,
+  setPage,
+}) {
+  let stockContent;
+
+  if (stockError) {
+    stockContent = (
+      <div className="feature-load-error" role="alert">
+        <p>No se pudieron cargar las existencias: {stockError}</p>
+        <button className="btn-secondary" onClick={refreshStock} type="button">
+          Reintentar
+        </button>
+      </div>
+    );
+  } else if (stockLoading) {
+    stockContent = (
+      <output className="feature-loading">
+        Cargando existencias...
+      </output>
+    );
+  } else if (stock.length === 0) {
+    stockContent = (
+      <EmptyState
+        title="Aún no hay existencias en inventario"
+        description="Las existencias aparecerán cuando se registren en el sistema."
+      />
+    );
+  } else {
+    stockContent = (
+      <>
+        <div className="inventory-filters inventory-ledger-filters">
+          <label className="search-field">
+            <span className="sr-only">Buscar existencias</span>
+            <span aria-hidden="true">Buscar</span>
+            <input
+              onChange={(event) => setStockSearch(event.target.value)}
+              placeholder="Buscar producto o unidad"
+              type="search"
+              value={stockSearch}
+            />
+          </label>
+        </div>
+        <InventoryBalancesTable products={pageStock} batches={batches} />
+        <InventoryPagination
+          currentPage={currentPage}
+          label="existencias"
+          lastPage={lastPage}
+          onPageChange={setPage}
+          totalItems={filteredStock.length}
+        />
+      </>
+    );
+  }
+
+  return (
+    <section className="panel inventory-panel">
+      <div className="panel-heading inventory-ledger-heading">
+        <div>
+          <h2>Existencias por producto</h2>
+          <p>{filteredStock.length} de {productCount} productos</p>
+        </div>
+        <button
+          className="btn-secondary"
+          disabled={stockLoading}
+          onClick={refreshStock}
+          type="button"
+        >
+          {stockLoading ? "Actualizando..." : "Actualizar"}
+        </button>
+      </div>
+      {stockContent}
+    </section>
+  );
+}
+
+function MovementsContent({
+  movements,
+  filteredMovements,
+  pageMovements,
+  currentPage,
+  lastPage,
+  movementsLoading,
+  movementsError,
+  movementSearch,
+  movementDate,
+  batchesById,
+  isFinishedProducts,
+  refreshMovements,
+  setMovementSearch,
+  setMovementDate,
+  setPage,
+}) {
+  if (movementsError) {
+    return (
+      <div className="feature-load-error" role="alert">
+        <p>No se pudieron cargar los movimientos: {movementsError}</p>
+        <button
+          className="btn-secondary"
+          onClick={refreshMovements}
+          type="button"
+        >
+          Reintentar
+        </button>
+      </div>
+    );
+  }
+
+  if (movementsLoading) {
+    return <output className="feature-loading">Cargando movimientos...</output>;
+  }
+
+  if (movements.length === 0) {
+    return (
+      <EmptyState
+        title={
+          isFinishedProducts
+            ? "Aún no hay movimientos de producto terminado"
+            : "Aún no hay movimientos registrados"
+        }
+        description={
+          isFinishedProducts
+            ? "Los movimientos asociados a un producto aparecerán aquí."
+            : "Los movimientos registrados por el backend aparecerán aquí."
+        }
+      />
+    );
+  }
+
+  return (
+    <>
+      <div className="inventory-filters inventory-ledger-filters">
+        <label className="search-field">
+          <span className="sr-only">
+            {isFinishedProducts
+              ? "Buscar movimientos de producto terminado"
+              : "Buscar movimientos"}
+          </span>
+          <span aria-hidden="true">Buscar</span>
+          <input
+            onChange={(event) => setMovementSearch(event.target.value)}
+            placeholder={
+              isFinishedProducts
+                ? "Producto, tipo u observación"
+                : "Producto, lote, tipo u observación"
+            }
+            type="search"
+            value={movementSearch}
+          />
+        </label>
+        <label className="filter-field">
+          <span className="sr-only">Filtrar movimientos por fecha</span>
+          <input
+            aria-label="Filtrar movimientos por fecha"
+            onChange={(event) => setMovementDate(event.target.value)}
+            type="date"
+            value={movementDate}
+          />
+        </label>
+      </div>
+      <InventoryMovementsTable
+        batchesById={batchesById}
+        movements={pageMovements}
+      />
+      <InventoryPagination
+        currentPage={currentPage}
+        label="movimientos"
+        lastPage={lastPage}
+        onPageChange={setPage}
+        totalItems={filteredMovements.length}
+      />
+    </>
+  );
+}
+
+function MovementOptionsNotice({
+  isFinishedProducts,
+  batchOptionsError,
+  movementTypesError,
+  movementOptionsLoading,
+  refreshMovementOptions,
+  missingPrerequisites,
+}) {
+  if (isFinishedProducts) return null;
+
+  return (
+    <>
+      {(batchOptionsError || movementTypesError) && (
+        <div className="feature-load-error" role="alert">
+          <p>
+            No se pudieron cargar los datos para crear movimientos:{" "}
+            {[batchOptionsError, movementTypesError].filter(Boolean).join(" ")}
+          </p>
+          <button
+            className="btn-secondary"
+            disabled={movementOptionsLoading}
+            onClick={refreshMovementOptions}
+            type="button"
+          >
+            {movementOptionsLoading ? "Cargando..." : "Reintentar"}
+          </button>
+        </div>
+      )}
+      {missingPrerequisites && (
+        <output className="inventory-movement-prerequisite">
+          Para crear un movimiento, registra al menos un lote y un tipo de movimiento.
+        </output>
+      )}
+    </>
+  );
+}
+
+function MovementsPanel({
+  movements,
+  batches,
+  movementTypes,
+  filteredMovements,
+  pageMovements,
+  currentPage,
+  lastPage,
+  movementsLoading,
+  movementsError,
+  movementOptionsLoading,
+  batchOptionsError,
+  movementTypesError,
+  movementSearch,
+  movementDate,
+  batchesById,
+  isFinishedProducts,
+  refreshMovements,
+  refreshMovementOptions,
+  setMovementSearch,
+  setMovementDate,
+  setPage,
+  openMovementForm,
+}) {
+  const canCreateMovement =
+    !isFinishedProducts &&
+    !movementOptionsLoading &&
+    batches.length > 0 &&
+    movementTypes.length > 0 &&
+    !batchOptionsError &&
+    !movementTypesError;
+  const missingPrerequisites =
+    !movementOptionsLoading &&
+    !batchOptionsError &&
+    !movementTypesError &&
+    (batches.length === 0 || movementTypes.length === 0);
+
+  return (
+    <section className="panel inventory-panel">
+      <div className="panel-heading inventory-ledger-heading">
+        <div>
+          <h2>
+            {isFinishedProducts
+              ? "Movimientos de producto terminado"
+              : "Historial de movimientos"}
+          </h2>
+          <p>{filteredMovements.length} de {movements.length} movimientos</p>
+        </div>
+        <div className="inventory-ledger-actions">
+          {!isFinishedProducts && (
+            <button
+              className="btn-primary"
+              disabled={!canCreateMovement}
+              onClick={openMovementForm}
+              type="button"
+            >
+              + Crear movimiento
+            </button>
+          )}
+          <button
+            className="btn-secondary"
+            disabled={movementsLoading}
+            onClick={refreshMovements}
+            type="button"
+          >
+            {movementsLoading ? "Actualizando..." : "Actualizar"}
+          </button>
+        </div>
+      </div>
+      <MovementOptionsNotice
+        batchOptionsError={batchOptionsError}
+        isFinishedProducts={isFinishedProducts}
+        missingPrerequisites={missingPrerequisites}
+        movementOptionsLoading={movementOptionsLoading}
+        movementTypesError={movementTypesError}
+        refreshMovementOptions={refreshMovementOptions}
+      />
+      <MovementsContent
+        batchesById={batchesById}
+        currentPage={currentPage}
+        filteredMovements={filteredMovements}
+        isFinishedProducts={isFinishedProducts}
+        lastPage={lastPage}
+        movementDate={movementDate}
+        movementSearch={movementSearch}
+        movements={movements}
+        movementsError={movementsError}
+        movementsLoading={movementsLoading}
+        pageMovements={pageMovements}
+        refreshMovements={refreshMovements}
+        setMovementDate={setMovementDate}
+        setMovementSearch={setMovementSearch}
+        setPage={setPage}
+      />
+    </section>
+  );
+}
 
 function InventoryPage() {
   const [activeTab, setActiveTab] = useState("stock");
@@ -25,8 +393,10 @@ function InventoryPage() {
   const [movementTypes, setMovementTypes] = useState([]);
   const [movements, setMovements] = useState([]);
   const [stockSearch, setStockSearch] = useState("");
+  const [stockPage, setStockPage] = useState(1);
   const [movementSearch, setMovementSearch] = useState("");
   const [movementDate, setMovementDate] = useState("");
+  const [movementPage, setMovementPage] = useState(1);
   const [stockLoading, setStockLoading] = useState(true);
   const [movementsLoading, setMovementsLoading] = useState(true);
   const [stockError, setStockError] = useState("");
@@ -44,8 +414,7 @@ function InventoryPage() {
     setStockError("");
     try {
       const result = await getStock();
-      const stockList = Array.isArray(result) ? result : (result?.stock ?? []);
-      setStock(stockList);
+      setStock(Array.isArray(result) ? result : (result?.stock ?? []));
     } catch (error) {
       console.error("Error al cargar existencias:", error);
       setStockError(error.message);
@@ -60,9 +429,7 @@ function InventoryPage() {
     try {
       const result = await getInventoryMovements();
       if (!Array.isArray(result)) {
-        throw new Error(
-          "El endpoint de movimientos debe responder con una lista.",
-        );
+        throw new TypeError("El endpoint de movimientos debe responder con una lista.");
       }
       setMovements(result);
     } catch (error) {
@@ -78,7 +445,7 @@ function InventoryPage() {
     try {
       const result = await getBatches();
       if (!Array.isArray(result)) {
-        throw new Error("El endpoint de lotes debe responder con una lista.");
+        throw new TypeError("El endpoint de lotes debe responder con una lista.");
       }
       setBatches(result);
     } catch (error) {
@@ -92,9 +459,7 @@ function InventoryPage() {
     try {
       const result = await getMovementTypes();
       if (!Array.isArray(result)) {
-        throw new Error(
-          "El endpoint de tipos de movimiento debe responder con una lista.",
-        );
+        throw new TypeError("El endpoint de tipos de movimiento debe responder con una lista.");
       }
       setMovementTypes(result);
     } catch (error) {
@@ -110,98 +475,13 @@ function InventoryPage() {
   }, [refreshBatches, refreshMovementTypes]);
 
   useEffect(() => {
-    let isCurrent = true;
-
-    // Cargar existencias desde /lotes/existencias
-    getStock()
-      .then((result) => {
-        const stockList = Array.isArray(result)
-          ? result
-          : (result?.stock ?? []);
-        if (isCurrent) setStock(stockList);
-      })
-      .catch((error) => {
-        console.error("Error al cargar existencias:", error);
-        if (isCurrent) setStockError(error.message);
-      })
-      .finally(() => {
-        if (isCurrent) setStockLoading(false);
-      });
-
-    // Cargar movimientos de inventario
-    getInventoryMovements()
-      .then((result) => {
-        if (!Array.isArray(result)) {
-          throw new Error(
-            "El endpoint de movimientos debe responder con una lista.",
-          );
-        }
-        if (isCurrent) setMovements(result);
-      })
-      .catch((error) => {
-        console.error("Error al cargar movimientos de inventario:", error);
-        if (isCurrent) setMovementsError(error.message);
-      })
-      .finally(() => {
-        if (isCurrent) setMovementsLoading(false);
-      });
-
-    return () => {
-      isCurrent = false;
-    };
-  }, []);
+    void refreshStock();
+    void refreshMovements();
+  }, [refreshMovements, refreshStock]);
 
   useEffect(() => {
-    let isCurrent = true;
-
-    Promise.allSettled([getBatches(), getMovementTypes()])
-      .then(([batchesResult, typesResult]) => {
-        if (!isCurrent) return;
-
-        if (batchesResult.status === "fulfilled") {
-          if (Array.isArray(batchesResult.value)) {
-            setBatches(batchesResult.value);
-          } else {
-            const error = new Error(
-              "El endpoint de lotes debe responder con una lista.",
-            );
-            console.error("Error al cargar lotes para movimientos:", error);
-            setBatchOptionsError(error.message);
-          }
-        } else {
-          console.error(
-            "Error al cargar lotes para movimientos:",
-            batchesResult.reason,
-          );
-          setBatchOptionsError(batchesResult.reason.message);
-        }
-
-        if (typesResult.status === "fulfilled") {
-          if (Array.isArray(typesResult.value)) {
-            setMovementTypes(typesResult.value);
-          } else {
-            const error = new Error(
-              "El endpoint de tipos de movimiento debe responder con una lista.",
-            );
-            console.error("Error al cargar tipos de movimiento:", error);
-            setMovementTypesError(error.message);
-          }
-        } else {
-          console.error(
-            "Error al cargar tipos de movimiento:",
-            typesResult.reason,
-          );
-          setMovementTypesError(typesResult.reason.message);
-        }
-      })
-      .finally(() => {
-        if (isCurrent) setMovementOptionsLoading(false);
-      });
-
-    return () => {
-      isCurrent = false;
-    };
-  }, []);
+    void refreshMovementOptions();
+  }, [refreshMovementOptions]);
 
   const handleCreateMovement = useCallback(
     async (movementData) => {
@@ -217,10 +497,7 @@ function InventoryPage() {
           refreshStock(),
           refreshMovementOptions(),
         ]);
-        setToast({
-          type: "success",
-          message: "Movimiento creado correctamente.",
-        });
+        setToast({ type: "success", message: "Movimiento creado correctamente." });
       } catch (error) {
         console.error("Error al crear movimiento de inventario:", error);
         setMovementFormError(error.message);
@@ -236,15 +513,12 @@ function InventoryPage() {
     [batches],
   );
 
-  // Filtrado de la lista de existencias según la caja de búsqueda
   const filteredStock = useMemo(() => {
     const query = stockSearch.trim().toLowerCase();
     return stock
       .filter((item) =>
         [item.product, item.unitMeasurement].some((value) =>
-          String(value ?? "")
-            .toLowerCase()
-            .includes(query),
+          String(value ?? "").toLowerCase().includes(query),
         ),
       )
       .sort((a, b) =>
@@ -255,9 +529,8 @@ function InventoryPage() {
   const filteredMovements = useMemo(() => {
     const query = movementSearch.trim().toLowerCase();
     return [...movements]
-      .filter(
-        (movement) =>
-          !movementDate || getMovementDate(movement) === movementDate,
+      .filter((movement) =>
+        !movementDate || getMovementDate(movement) === movementDate,
       )
       .filter((movement) => {
         const batch = getMovementBatch(movement, batchesById);
@@ -265,6 +538,9 @@ function InventoryPage() {
           movement.typeMovement?.name,
           movement.typeMovementName,
           movement.observation,
+          movement.product?.name,
+          movement.productName,
+          movement.productId,
           movement.ordersProduction?.numberOrder,
           movement.orderProduction?.numberOrder,
           batch?.code,
@@ -275,17 +551,75 @@ function InventoryPage() {
           movement.balanceCurrent,
         ];
         return values.some((value) =>
-          String(value ?? "")
-            .toLowerCase()
-            .includes(query),
+          String(value ?? "").toLowerCase().includes(query),
         );
       })
       .sort((first, second) =>
         String(second.date ?? "").localeCompare(String(first.date ?? "")),
       );
   }, [batchesById, movementDate, movementSearch, movements]);
+  const finishedProductMovements = useMemo(
+    () => movements.filter(isFinishedProductMovement),
+    [movements],
+  );
+  const filteredFinishedProductMovements = useMemo(
+    () =>
+      filteredMovements.filter(isFinishedProductMovement),
+    [filteredMovements],
+  );
+
+  const stockLastPage = Math.max(
+    1,
+    Math.ceil(filteredStock.length / INVENTORY_PAGE_SIZE),
+  );
+  const currentStockPage = Math.min(stockPage, stockLastPage);
+  const pageStock = filteredStock.slice(
+    (currentStockPage - 1) * INVENTORY_PAGE_SIZE,
+    currentStockPage * INVENTORY_PAGE_SIZE,
+  );
+  const movementsLastPage = Math.max(
+    1,
+    Math.ceil(filteredMovements.length / INVENTORY_PAGE_SIZE),
+  );
+  const currentMovementsPage = Math.min(movementPage, movementsLastPage);
+  const pageMovements = filteredMovements.slice(
+    (currentMovementsPage - 1) * INVENTORY_PAGE_SIZE,
+    currentMovementsPage * INVENTORY_PAGE_SIZE,
+  );
+  const finishedMovementsLastPage = Math.max(
+    1,
+    Math.ceil(filteredFinishedProductMovements.length / INVENTORY_PAGE_SIZE),
+  );
+  const currentFinishedMovementsPage = Math.min(
+    movementPage,
+    finishedMovementsLastPage,
+  );
+  const pageFinishedProductMovements = filteredFinishedProductMovements.slice(
+    (currentFinishedMovementsPage - 1) * INVENTORY_PAGE_SIZE,
+    currentFinishedMovementsPage * INVENTORY_PAGE_SIZE,
+  );
+
+  function handleStockSearch(value) {
+    setStockPage(1);
+    setStockSearch(value);
+  }
+
+  function handleMovementSearch(value) {
+    setMovementPage(1);
+    setMovementSearch(value);
+  }
+
+  function handleMovementDateChange(value) {
+    setMovementPage(1);
+    setMovementDate(value);
+  }
 
   const productCount = stock.length;
+
+  const openMovementForm = useCallback(() => {
+    setMovementFormError("");
+    setMovementFormOpen(true);
+  }, []);
 
   return (
     <>
@@ -313,183 +647,80 @@ function InventoryPage() {
 
       <InventorySectionTabs
         activeTab={activeTab}
-        counts={{ products: productCount, movements: movements.length }}
-        onTabChange={setActiveTab}
+        counts={{
+          products: productCount,
+          movements: movements.length,
+          finishedProducts: finishedProductMovements.length,
+        }}
+        onTabChange={(tab) => {
+          setActiveTab(tab);
+          if (tab !== activeTab) setMovementPage(1);
+        }}
       />
 
       {activeTab === "stock" ? (
-        <section className="panel inventory-panel">
-          <div className="panel-heading inventory-ledger-heading">
-            <div>
-              <h2>Existencias por producto</h2>
-              <p>
-                {filteredStock.length} de {productCount} productos
-              </p>
-            </div>
-            <button
-              className="btn-secondary"
-              disabled={stockLoading}
-              onClick={refreshStock}
-              type="button"
-            >
-              {stockLoading ? "Actualizando..." : "Actualizar"}
-            </button>
-          </div>
-          {stockError ? (
-            <div className="feature-load-error" role="alert">
-              <p>No se pudieron cargar las existencias: {stockError}</p>
-              <button
-                className="btn-secondary"
-                onClick={refreshStock}
-                type="button"
-              >
-                Reintentar
-              </button>
-            </div>
-          ) : stockLoading ? (
-            <p className="feature-loading" role="status">
-              Cargando existencias...
-            </p>
-          ) : stock.length === 0 ? (
-            <EmptyState
-              title="Aún no hay existencias en inventario"
-              description="Las existencias aparecerán cuando se registren en el sistema."
-            />
-          ) : (
-            <>
-              <div className="inventory-filters inventory-ledger-filters">
-                <label className="search-field">
-                  <span className="sr-only">Buscar existencias</span>
-                  <span aria-hidden="true">Buscar</span>
-                  <input
-                    onChange={(event) => setStockSearch(event.target.value)}
-                    placeholder="Buscar producto o unidad"
-                    type="search"
-                    value={stockSearch}
-                  />
-                </label>
-              </div>
-              <InventoryBalancesTable
-                products={filteredStock}
-                batches={batches}
-              />
-            </>
-          )}
-        </section>
+        <StockPanel
+          stock={stock}
+          batches={batches}
+          filteredStock={filteredStock}
+          pageStock={pageStock}
+          currentPage={currentStockPage}
+          lastPage={stockLastPage}
+          stockSearch={stockSearch}
+          stockLoading={stockLoading}
+          stockError={stockError}
+          productCount={productCount}
+          refreshStock={refreshStock}
+          setStockSearch={handleStockSearch}
+          setPage={setStockPage}
+        />
       ) : (
-        <section className="panel inventory-panel">
-          <div className="panel-heading inventory-ledger-heading">
-            <div>
-              <h2>Historial de movimientos</h2>
-              <p>
-                {filteredMovements.length} de {movements.length} movimientos
-              </p>
-            </div>
-            <div className="inventory-ledger-actions">
-              <button
-                className="btn-primary"
-                disabled={
-                  movementOptionsLoading ||
-                  batches.length === 0 ||
-                  movementTypes.length === 0 ||
-                  Boolean(batchOptionsError || movementTypesError)
-                }
-                onClick={() => {
-                  setMovementFormError("");
-                  setMovementFormOpen(true);
-                }}
-                type="button"
-              >
-                + Crear movimiento
-              </button>
-              <button
-                className="btn-secondary"
-                disabled={movementsLoading}
-                onClick={refreshMovements}
-                type="button"
-              >
-                {movementsLoading ? "Actualizando..." : "Actualizar"}
-              </button>
-            </div>
-          </div>
-          {(batchOptionsError || movementTypesError) && (
-            <div className="feature-load-error" role="alert">
-              <p>
-                No se pudieron cargar los datos para crear movimientos:{" "}
-                {[batchOptionsError, movementTypesError]
-                  .filter(Boolean)
-                  .join(" ")}
-              </p>
-              <button
-                className="btn-secondary"
-                disabled={movementOptionsLoading}
-                onClick={refreshMovementOptions}
-                type="button"
-              >
-                {movementOptionsLoading ? "Cargando..." : "Reintentar"}
-              </button>
-            </div>
-          )}
-          {!movementOptionsLoading &&
-            !batchOptionsError &&
-            !movementTypesError &&
-            (batches.length === 0 || movementTypes.length === 0) && (
-              <p className="inventory-movement-prerequisite" role="status">
-                Para crear un movimiento, registra al menos un lote y un tipo de
-                movimiento.
-              </p>
-            )}
-          {movementsError ? (
-            <div className="feature-load-error" role="alert">
-              <p>No se pudieron cargar los movimientos: {movementsError}</p>
-              <button
-                className="btn-secondary"
-                onClick={refreshMovements}
-                type="button"
-              >
-                Reintentar
-              </button>
-            </div>
-          ) : movementsLoading ? (
-            <p className="feature-loading" role="status">
-              Cargando movimientos...
-            </p>
-          ) : movements.length === 0 ? (
-            <EmptyState
-              title="Aún no hay movimientos registrados"
-              description="Los movimientos registrados por el backend aparecerán aquí."
-            />
-          ) : (
-            <>
-              <div className="inventory-filters inventory-ledger-filters">
-                <label className="search-field">
-                  <span className="sr-only">Buscar movimientos</span>
-                  <span aria-hidden="true">Buscar</span>
-                  <input
-                    onChange={(event) => setMovementSearch(event.target.value)}
-                    placeholder="Producto, lote, tipo u observación"
-                    type="search"
-                    value={movementSearch}
-                  />
-                </label>
-                <label className="filter-field">
-                  <span className="sr-only">Filtrar movimientos por fecha</span>
-                  <input
-                    aria-label="Filtrar movimientos por fecha"
-                    onChange={(event) => setMovementDate(event.target.value)}
-                    type="date"
-                    value={movementDate}
-                  />
-                </label>
-              </div>
-              <InventoryMovementsTable
-                batchesById={batchesById}
-                movements={filteredMovements}
-              />
-            </>
-          )}
-        </section>
+        <MovementsPanel
+          movements={
+            activeTab === "finishedProducts"
+              ? finishedProductMovements
+              : movements
+          }
+          batches={batches}
+          movementTypes={movementTypes}
+          filteredMovements={
+            activeTab === "finishedProducts"
+              ? filteredFinishedProductMovements
+              : filteredMovements
+          }
+          pageMovements={
+            activeTab === "finishedProducts"
+              ? pageFinishedProductMovements
+              : pageMovements
+          }
+          currentPage={
+            activeTab === "finishedProducts"
+              ? currentFinishedMovementsPage
+              : currentMovementsPage
+          }
+          lastPage={
+            activeTab === "finishedProducts"
+              ? finishedMovementsLastPage
+              : movementsLastPage
+          }
+          movementsLoading={movementsLoading}
+          movementsError={movementsError}
+          movementOptionsLoading={movementOptionsLoading}
+          batchOptionsError={batchOptionsError}
+          movementTypesError={movementTypesError}
+          movementSearch={movementSearch}
+          movementDate={movementDate}
+          batchesById={batchesById}
+          isFinishedProducts={activeTab === "finishedProducts"}
+          refreshMovements={refreshMovements}
+          refreshMovementOptions={refreshMovementOptions}
+          setMovementSearch={handleMovementSearch}
+          setMovementDate={handleMovementDateChange}
+          setPage={setMovementPage}
+          openMovementForm={openMovementForm}
+        />
       )}
+
       {movementFormOpen && (
         <InventoryMovementForm
           batches={batches}

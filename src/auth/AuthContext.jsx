@@ -2,6 +2,60 @@ import { useEffect, useMemo, useState } from "react";
 import { apiRequest, refreshAuthSession } from "../services/apiClient.js";
 import { AuthContext } from "./authContext.js";
 
+const featurePermissionNamespaces = {
+  inventory: "movimientos-inventario",
+  "production-orders": "ordenes-produccion",
+  "finished-batches": "lotes-terminados",
+  products: "productos",
+  batches: "lotes",
+  orders: "pedidos",
+  recipes: "recetas",
+  "siesa:manage": "siesa",
+};
+const crudActions = ["read", "create", "update", "delete"];
+const legacyCrudFeatures = new Set([
+  "movimientos-inventario",
+  "ordenes-produccion",
+  "lotes",
+  "pedidos",
+  "productos",
+  "materia-prima",
+  "detalle-receta",
+  "detalle-pedidos",
+  "recetas",
+  "siesa",
+  "lotes-terminados",
+]);
+
+function hasCrudPermission(permissions, namespace) {
+  return crudActions.some((action) =>
+    permissions.includes(`${namespace}:${action}`),
+  );
+}
+
+function canAccessFeature(session, featureId) {
+  const permissions = session?.permissions ?? [];
+
+  if (isAdministrator(session) || permissions.includes("*")) return true;
+
+  const permissionNamespace = featurePermissionNamespaces[featureId];
+  if (
+    permissionNamespace &&
+    hasCrudPermission(permissions, permissionNamespace)
+  ) {
+    return true;
+  }
+
+  if (
+    legacyCrudFeatures.has(featureId) &&
+    hasCrudPermission(permissions, featureId)
+  ) {
+    return true;
+  }
+
+  return permissions.includes(featureId);
+}
+
 function parseSession(response) {
   // Si tu backend al refrescar manda el usuario plano o dentro de 'user'
   const userData = response?.user || response;
@@ -127,47 +181,21 @@ export function AuthProvider({ children }) {
         if (isAdministrator(session) || permissions.includes("*")) return true;
         return permissions.includes(permissionName);
       },
-      canAccessFeature: (featureId) => {
-        const permissions = session?.permissions ?? [];
-
-        if (isAdministrator(session) || permissions.includes("*")) return true;
-
-        if (
-          featureId === "orders" &&
-          permissions.some((p) => p.startsWith("orders"))
-        ) {
-          return true;
-        }
-
-        if (
-          featureId === "production-orders" &&
-          permissions.some((p) => p.startsWith("production-orders"))
-        ) {
-          return true;
-        }
-
-        if (
-          featureId === "dispatch" &&
-          permissions.some((p) => p.startsWith("production-orders"))
-        ) {
-          return true;
-        }
-
-        if (
-          featureId === "batches" &&
-          permissions.some((p) => p.startsWith("batches:manage"))
-        ) {
-          return true;
-        }
-
-        return permissions.includes(featureId);
-      },
+      canAccessFeature: (featureId) => canAccessFeature(session, featureId),
       canConsumeProductionOrders: () => {
         const permissions = session?.permissions ?? [];
         return (
           isAdministrator(session) ||
           permissions.includes("*") ||
           permissions.includes("production-orders:consume")
+        );
+      },
+      canCompleteProductionOrders: () => {
+        const permissions = session?.permissions ?? [];
+        return (
+          isAdministrator(session) ||
+          permissions.includes("*") ||
+          permissions.includes("production-orders:update")
         );
       },
     }),

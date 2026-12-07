@@ -21,9 +21,8 @@ function RecipeTable({ items, onEdit, onDelete, onViewDetails, deletingId }) {
             <th scope="col">Producto final</th>
             <th scope="col">Nombre</th>
             <th scope="col">Versión</th>
-            <th className="recipe-column-description" scope="col">
-              Rendimiento base
-            </th>
+            <th scope="col">Rendimiento base</th>
+            <th scope="col">Sugerido batche</th>
             <th className="recipe-column-description" scope="col">
               Descripción
             </th>
@@ -41,6 +40,7 @@ function RecipeTable({ items, onEdit, onDelete, onViewDetails, deletingId }) {
               </td>
               <td>{recipe.version}</td>
               <td>{recipe.baseYield}</td>
+              <td>{recipe.baseBatch}</td>
               <td className="recipe-column-description">
                 {recipe.description || "—"}
               </td>

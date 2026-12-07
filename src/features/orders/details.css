@@ -23,7 +23,7 @@
 }
 
 .order-supervisor-note strong {
-  color: #29362d;
+  color: var(--color-brand-900);
 }
 
 .order-column-actions .table-actions {
@@ -54,7 +54,7 @@
 
 .order-details-form-title {
   margin: 18px 24px 0;
-  color: #29362d;
+  color: var(--color-brand-900);
   font-size: 15px;
 }
 
@@ -68,7 +68,7 @@
 
 .order-detail-delete-confirmation > p:first-child {
   margin: 0;
-  color: #536057;
+  color: var(--color-brand-700);
   font-size: 13px;
 }
 

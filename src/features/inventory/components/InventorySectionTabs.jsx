@@ -22,6 +22,17 @@ function InventorySectionTabs({ activeTab, counts, onTabChange }) {
         Movimientos{" "}
         <span className="inventory-section-tab-count">{counts.movements}</span>
       </button>
+      <button
+        aria-pressed={activeTab === "finishedProducts"}
+        className={`inventory-section-tab${activeTab === "finishedProducts" ? " is-active" : ""}`}
+        onClick={() => onTabChange("finishedProducts")}
+        type="button"
+      >
+        Producto terminado{" "}
+        <span className="inventory-section-tab-count">
+          {counts.finishedProducts}
+        </span>
+      </button>
     </nav>
   );
 }

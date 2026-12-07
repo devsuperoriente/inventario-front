@@ -20,7 +20,7 @@ function DeleteMeasurementUnitModal({
           <strong>
             {unit.name} ({unit.abbreviation})
           </strong>
-          ?
+          {" "}?
         </p>
         {error && (
           <p className="form-error" role="alert">

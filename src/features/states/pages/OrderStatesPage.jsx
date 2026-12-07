@@ -194,7 +194,9 @@ function OrderStatesPage() {
         )}
 
         {!loadError && loading && (
-          <status className="feature-loading">Cargando estados...</status>
+          <div role="status" aria-live="polite" className="feature-loading">
+            Cargando estados...
+          </div>
         )}
 
         {!loadError && !loading && states.length === 0 && (
