@@ -1,4 +1,4 @@
-const API_BASE_URL = import.meta.env.VITE_API_URL ?? "http://localhost:3009";
+const API_BASE_URL = import.meta.env.VITE_API_URL;
 const AUTH_REFRESH_PATH = "/auth/refresh";
 let refreshPromise = null;
 
