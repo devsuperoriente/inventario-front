@@ -1,8 +1,8 @@
-const API_BASE_URL = import.meta.env.VITE_API_URL;
+const API_BASE_URL = (import.meta.env.VITE_API_URL || "").replace(/\/+$/, "");
 const AUTH_REFRESH_PATH = "/auth/refresh";
 let refreshPromise = null;
 
-async function sendRequest(path, options) {
+async function sendRequest(path, options = {}) {
   const isMultipartBody = options.body instanceof FormData;
   let response;
   try {
@@ -26,32 +26,27 @@ async function sendRequest(path, options) {
     throw error;
   }
 
-  // --- INICIO DE LA MODIFICACIÓN ---
   if (!response.ok) {
     let errorMessage = `Error de API (${response.status}): ${response.statusText || "Error en la solicitud"}`;
     let errorData = null;
 
     try {
-      // Intentar leer el JSON de error que envía el backend (NestJS/Express)
       errorData = await response.json();
 
-      // Si el backend envía un "message", lo usamos
       if (errorData?.message) {
-        // A veces el backend puede enviar un arreglo de mensajes (ej: validaciones de DTOs)
         errorMessage = Array.isArray(errorData.message)
           ? errorData.message.join(", ")
           : errorData.message;
       }
     } catch (parseError) {
-      // Si la respuesta no era JSON, fallará silenciosamente y conservaremos el mensaje por defecto
+      // Si la respuesta no era JSON, conservamos el mensaje por defecto
     }
 
     const error = new Error(errorMessage);
     error.status = response.status;
-    error.data = errorData; // Guardamos toda la respuesta original por si la necesitas
+    error.data = errorData;
     throw error;
   }
-  // --- FIN DE LA MODIFICACIÓN ---
 
   if (response.status === 204) return null;
 
