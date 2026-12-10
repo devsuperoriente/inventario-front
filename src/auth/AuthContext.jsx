@@ -1,5 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
-import { apiRequest, refreshAuthSession } from "../services/apiClient.js";
+import {
+  apiRequest,
+  clearAuthSessionHint,
+  markAuthSession,
+  refreshAuthSession,
+} from "../services/apiClient.js";
 import { AuthContext } from "./authContext.js";
 
 const featurePermissionNamespaces = {
@@ -159,12 +164,14 @@ export function AuthProvider({ children }) {
       body: JSON.stringify(credentials),
     });
     const nextSession = parseSession(response);
+    markAuthSession();
     setAuthError("");
     setSession(nextSession);
   }
 
   async function logout() {
     await apiRequest("/auth/logout", { method: "POST" });
+    clearAuthSessionHint();
     setSession(null);
   }
 
